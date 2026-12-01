@@ -1,9 +1,9 @@
 {
   "schemaVersion": "vp-threat-intel-1",
-  "generatedAt": "2026-11-30T06:31:14.523855+00:00",
+  "generatedAt": "2026-12-01T14:34:03.256366+00:00",
   "processedRecords": 9865,
   "rejectedRecords": 0,
-  "activeUniqueIndicators": 9565,
+  "activeUniqueIndicators": 9559,
   "publishedIndicators": 5000,
   "sourceCounts": {
     "Community Threat Feed": 8665,
