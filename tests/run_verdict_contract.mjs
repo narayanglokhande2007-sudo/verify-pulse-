@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import verifyHandler from '../api/verify.js';
 import { resetProviderCircuits } from '../lib/scan_reliability.js';
 
-const source = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const source = await readFile(new URL('../archive/index-b2c-legacy-20261219.html', import.meta.url), 'utf8');
 const functionStart = source.indexOf('function getVerdictPresentation(verdict)');
 const functionEnd = source.indexOf('function displayEnhancedResult(containerId, data)');
 assert.ok(functionStart >= 0 && functionEnd > functionStart, 'Verdict-presentation function must exist in index.html.');

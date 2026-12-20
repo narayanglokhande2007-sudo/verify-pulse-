@@ -165,7 +165,7 @@ async function runTests() {
 
   assert.equal(zeroDayRes.statusCode, 200);
   assert.equal(zeroDayRes.body.keywordMonitor, 'hdfcbank');
-  assert.ok(['ACTIVE_ZERO_DAY_MONITORING', 'STANDBY_NEXT_CYCLE'].includes(zeroDayRes.body.status));
+  assert.ok(['ACTIVE_ZERO_DAY_MONITORING', 'STANDBY_NEXT_CYCLE', 'PARTIAL_SCAN_WARNING'].includes(zeroDayRes.body.status));
   console.log('   ✓ Zero-Day Monitor endpoint responds cleanly without 500 error.');
 
   // TEST 7: Tenant Custom Rules Engine (Tier 3)

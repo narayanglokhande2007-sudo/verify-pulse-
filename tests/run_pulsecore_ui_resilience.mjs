@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const source = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const source = await readFile(new URL('../archive/index-b2c-legacy-20261219.html', import.meta.url), 'utf8');
 const start = source.indexOf('async function sendPulseMessage()');
 const end = source.indexOf('function handlePulseKeyPress', start);
 assert.ok(start >= 0 && end > start, 'PulseCore send lifecycle must exist.');

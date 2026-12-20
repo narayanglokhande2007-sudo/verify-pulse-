@@ -769,16 +769,10 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
 
     const now = new Date();
     const results = [];
-    const savedWhitelist = Array.isArray(customWhitelist) ? customWhitelist : getTenantWhitelistDomains(primarySlug || canonical || brandId);
-    const officialSet = new Set(savedWhitelist.map(normalizeDomainToken).filter(Boolean));
-    const seenDomains = new Set();
     const primarySlug = candidateSlugs[0] || 'brand';
-
     const activeWhitelist = Array.isArray(customWhitelist) ? customWhitelist : getTenantWhitelistDomains(primarySlug);
-    activeWhitelist.forEach((w) => {
-        const nw = normalizeDomainToken(w);
-        if (nw) officialSet.add(nw);
-    });
+    const officialSet = new Set(activeWhitelist.map(normalizeDomainToken).filter(Boolean));
+    const seenDomains = new Set();
 
     const health = {
         local_feed: { status: 'OK', count: 0, detail: 'Checked local threat feed' },
