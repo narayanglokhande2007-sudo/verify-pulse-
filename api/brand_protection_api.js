@@ -1251,10 +1251,182 @@ async function applyWatchdogSnapshotsKv(items, primarySlug) {
     }
 }
 
+function sanitizeCtDomainTarget(rawDomain) {
+    const clean = String(rawDomain || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, '')
+        .split('/')[0]
+        .split('?')[0]
+        .split(':')[0]
+        .replace(/\.$/, '');
+    if (!/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(clean)) {
+        return null;
+    }
+    if (clean === 'localhost' || clean === 'localhost.localdomain' || clean === 'metadata.google.internal' || /\.(local|internal|localhost|arpa|lan|corp|home)$/.test(clean)) {
+        return null;
+    }
+    if (/(^|\.)(nip\.io|sslip\.io|localtest\.me|vcap\.me|lvh\.me)$/i.test(clean)) {
+        return null;
+    }
+    return clean;
+}
+
+function parseCrtShIssuerLabel(issuerName) {
+    const raw = String(issuerName || '').trim();
+    if (!raw) return 'Unknown CA';
+    const cnMatch = raw.match(/(?:^|,\s*)CN=([^,]+)/i);
+    const orgMatch = raw.match(/(?:^|,\s*)O=([^,]+)/i);
+    if (cnMatch && orgMatch && !cnMatch[1].toLowerCase().includes(orgMatch[1].toLowerCase())) {
+        return `${orgMatch[1].trim()} (${cnMatch[1].trim()})`;
+    }
+    if (cnMatch) return cnMatch[1].trim();
+    if (orgMatch) return orgMatch[1].trim();
+    return raw;
+}
+
+async function querySingleDomainCrtShRelay(domain) {
+    try {
+        const res = await fetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'VerifyPulse-CT-Monitor/1.0'
+            },
+            signal: AbortSignal.timeout(7000)
+        });
+        if (!res.ok) {
+            return {
+                ok: false,
+                retryable: true,
+                source: 'crt.sh_server_relay',
+                domain,
+                status: res.status,
+                error: `crt.sh HTTP ${res.status} (public CT log busy)`
+            };
+        }
+        const rawText = await res.text();
+        let data;
+        try {
+            data = JSON.parse(rawText);
+        } catch {
+            return {
+                ok: false,
+                retryable: true,
+                source: 'crt.sh_server_relay',
+                domain,
+                error: 'crt.sh returned non-JSON response (public CT index temporarily busy)'
+            };
+        }
+        if (!Array.isArray(data)) {
+            return {
+                ok: false,
+                retryable: true,
+                source: 'crt.sh_server_relay',
+                domain,
+                error: 'Unexpected crt.sh response format'
+            };
+        }
+
+        const sorted = [...data].sort((a, b) => {
+            const ta = Date.parse(b?.not_before || b?.entry_timestamp || '') || 0;
+            const tb = Date.parse(a?.not_before || a?.entry_timestamp || '') || 0;
+            if (ta !== tb) return ta - tb;
+            return (Number(b?.id) || 0) - (Number(a?.id) || 0);
+        });
+
+        const seenCerts = new Set();
+        const deduped = [];
+        for (const row of sorted) {
+            const dedupeKey = row?.serial_number
+                ? `sn:${String(row.serial_number).toLowerCase()}`
+                : `${String(row?.common_name || '')}|${String(row?.not_before || '')}|${String(row?.issuer_name || '')}`;
+            if (seenCerts.has(dedupeKey)) continue;
+            seenCerts.add(dedupeKey);
+            deduped.push(row);
+        }
+
+        const latest = deduped[0] || null;
+        const sansSet = new Set();
+        const issuerSet = new Set();
+        deduped.slice(0, 12).forEach((c) => {
+            const caLabel = parseCrtShIssuerLabel(c?.issuer_name);
+            if (caLabel && caLabel !== 'Unknown CA') issuerSet.add(caLabel);
+            String(c?.name_value || '')
+                .split(/[\n\r,]+/)
+                .forEach((n) => {
+                    const cleanSan = n.trim();
+                    if (cleanSan) sansSet.add(cleanSan);
+                });
+        });
+
+        return {
+            ok: true,
+            found: deduped.length > 0,
+            source: 'crt.sh_server_relay',
+            domain,
+            count: data.length,
+            uniqueCerts: deduped.length,
+            latestCa: latest ? parseCrtShIssuerLabel(latest.issuer_name) : null,
+            latestCaRaw: latest ? String(latest.issuer_name || '').trim() : null,
+            notBefore: latest ? (latest.not_before || null) : null,
+            notAfter: latest ? (latest.not_after || null) : null,
+            sans: Array.from(sansSet).slice(0, 10),
+            issuers: Array.from(issuerSet).slice(0, 5),
+            entries: deduped.slice(0, 6).map((c) => ({
+                id: c?.id ?? null,
+                issuerCa: parseCrtShIssuerLabel(c?.issuer_name),
+                commonName: String(c?.common_name || '').trim() || domain,
+                notBefore: c?.not_before || null,
+                notAfter: c?.not_after || null,
+                entryTimestamp: c?.entry_timestamp || null
+            }))
+        };
+    } catch (err) {
+        const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+        return {
+            ok: false,
+            retryable: true,
+            source: 'crt.sh_server_relay',
+            domain,
+            error: isTimeout
+                ? 'crt.sh server query timed out (7s)'
+                : `crt.sh server query unavailable (${err?.message || 'network error'})`
+        };
+    }
+}
+
 export async function retryBrandSslEndpoint(req, res) {
     const bank_id = sanitizeBrandId(req.query?.bank_id);
     if (!bank_id) {
         return res.status(400).json({ error: 'INVALID_REQUEST', message: 'Valid bank_id is required.' });
+    }
+    const rawDomain = req.query?.domain;
+    if (rawDomain !== undefined && rawDomain !== null && String(rawDomain).trim() !== '') {
+        if (!req._b2bAuth?.isAuthenticated) {
+            return res.status(401).json({
+                error: 'UNAUTHORIZED',
+                code: 'ENTERPRISE_KEY_REQUIRED',
+                message: 'Live server-relayed CT SSL queries require an active VerifyPulse Authority Key.'
+            });
+        }
+        const rate = enforceRateLimit(req, { scope: 'b2b:retry_ssl_domain', limit: 20, windowMs: 60_000 });
+        if (!rate.allowed) {
+            res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+            return res.status(429).json({
+                error: 'RATE_LIMIT_EXCEEDED',
+                message: `Too many CT log queries. Retry after ${rate.retryAfterSeconds}s.`
+            });
+        }
+        const targetDomain = sanitizeCtDomainTarget(rawDomain);
+        if (!targetDomain) {
+            return res.status(400).json({
+                error: 'INVALID_DOMAIN',
+                message: 'Valid public domain is required for crt.sh CT log lookup.'
+            });
+        }
+        const ctResult = await querySingleDomainCrtShRelay(targetDomain);
+        return res.status(200).json(ctResult);
     }
     const candidateSlugs = Array.from(new Set([bank_id, ...extractBrandRoots(bank_id)]));
     const primarySlug = candidateSlugs[0] || bank_id;

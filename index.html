@@ -7724,31 +7724,109 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             }
         }
 
+        function parseClientCrtShIssuerLabel(issuerName) {
+            const raw = String(issuerName || '').trim();
+            if (!raw) return 'Unknown CA';
+            const cnMatch = raw.match(/(?:^|,\s*)CN=([^,]+)/i);
+            const orgMatch = raw.match(/(?:^|,\s*)O=([^,]+)/i);
+            if (cnMatch && orgMatch && !cnMatch[1].toLowerCase().includes(orgMatch[1].toLowerCase())) {
+                return `${orgMatch[1].trim()} (${cnMatch[1].trim()})`;
+            }
+            if (cnMatch) return cnMatch[1].trim();
+            if (orgMatch) return orgMatch[1].trim();
+            return raw;
+        }
+
+        function formatClientCrtShPayload(data, domain, source = 'crt.sh_browser') {
+            if (!Array.isArray(data)) return { ok: false, error: 'Unexpected crt.sh response' };
+            const sorted = [...data].sort((a, b) => {
+                const ta = Date.parse(b?.not_before || b?.entry_timestamp || '') || 0;
+                const tb = Date.parse(a?.not_before || a?.entry_timestamp || '') || 0;
+                if (ta !== tb) return ta - tb;
+                return (Number(b?.id) || 0) - (Number(a?.id) || 0);
+            });
+            const seenCerts = new Set();
+            const deduped = [];
+            for (const row of sorted) {
+                const dedupeKey = row?.serial_number
+                    ? `sn:${String(row.serial_number).toLowerCase()}`
+                    : `${String(row?.common_name || '')}|${String(row?.not_before || '')}|${String(row?.issuer_name || '')}`;
+                if (seenCerts.has(dedupeKey)) continue;
+                seenCerts.add(dedupeKey);
+                deduped.push(row);
+            }
+            const latest = deduped[0] || null;
+            const sansSet = new Set();
+            const issuerSet = new Set();
+            deduped.slice(0, 12).forEach((c) => {
+                const caLabel = parseClientCrtShIssuerLabel(c?.issuer_name);
+                if (caLabel && caLabel !== 'Unknown CA') issuerSet.add(caLabel);
+                String(c?.name_value || '').split(/[\n\r,]+/).forEach((n) => {
+                    const clean = n.trim();
+                    if (clean) sansSet.add(clean);
+                });
+            });
+            return {
+                ok: true,
+                found: deduped.length > 0,
+                source,
+                domain,
+                count: data.length,
+                uniqueCerts: deduped.length,
+                latestCa: latest ? parseClientCrtShIssuerLabel(latest.issuer_name) : null,
+                notBefore: latest ? (latest.not_before || null) : null,
+                notAfter: latest ? (latest.not_after || null) : null,
+                sans: Array.from(sansSet).slice(0, 10),
+                issuers: Array.from(issuerSet).slice(0, 5),
+                entries: deduped.slice(0, 6).map((c) => ({
+                    id: c?.id ?? null,
+                    issuerCa: parseClientCrtShIssuerLabel(c?.issuer_name),
+                    commonName: String(c?.common_name || '').trim() || domain,
+                    notBefore: c?.not_before || null,
+                    notAfter: c?.not_after || null,
+                    entryTimestamp: c?.entry_timestamp || null
+                }))
+            };
+        }
+
         async function queryLiveCrtSh(domain) {
+            if (!isGuestSandbox()) {
+                try {
+                    const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
+                    const relayRes = await fetchWithTimeout(
+                        `/api/brand-protection/retry-ssl?bank_id=${encodeURIComponent(targetBank)}&domain=${encodeURIComponent(domain)}`,
+                        8500,
+                        { headers: getSessionB2bHeaders() }
+                    );
+                    const contentType = String(relayRes.headers?.get('content-type') || '').toLowerCase();
+                    if (contentType.includes('application/json')) {
+                        const relayJson = await relayRes.json();
+                        if (relayRes.ok && relayJson && typeof relayJson.ok === 'boolean') {
+                            return relayJson;
+                        }
+                        if (relayJson && relayJson.message) {
+                            return { ok: false, source: 'crt.sh_server_relay', error: relayJson.message };
+                        }
+                    }
+                } catch (relayErr) {
+                    if (relayErr && (relayErr.name === 'TimeoutError' || relayErr.name === 'AbortError')) {
+                        return { ok: false, source: 'crt.sh_server_relay', error: 'Server CT query timed out (8.5s) — click Retry' };
+                    }
+                }
+            }
             try {
                 const res = await fetchWithTimeout(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, 4500);
-                if (!res.ok) return { ok: false, status: res.status, error: `crt.sh HTTP ${res.status}` };
+                if (!res.ok) return { ok: false, status: res.status, source: 'crt.sh_browser', error: `crt.sh HTTP ${res.status}` };
                 const data = await res.json();
-                if (!Array.isArray(data)) return { ok: false, error: 'Unexpected crt.sh response' };
-                const certs = data.slice(0, 20);
-                const latest = certs[0] || null;
-                const sansSet = new Set();
-                certs.slice(0, 5).forEach(c => {
-                    String(c.name_value || '').split(/[\n\r,]+/).forEach(n => {
-                        const clean = n.trim();
-                        if (clean) sansSet.add(clean);
-                    });
-                });
-                return {
-                    ok: true,
-                    count: data.length,
-                    latestCa: latest ? String(latest.issuer_name || '').trim() : null,
-                    notBefore: latest ? latest.not_before : null,
-                    notAfter: latest ? latest.not_after : null,
-                    sans: Array.from(sansSet).slice(0, 8)
-                };
+                return formatClientCrtShPayload(data, domain, 'crt.sh_browser');
             } catch (err) {
-                return { ok: false, error: err && err.name === 'AbortError' ? 'crt.sh timeout (4.5s)' : 'Browser CORS / rate-limit on crt.sh (server API handles CT logs)' };
+                return {
+                    ok: false,
+                    source: 'crt.sh_browser',
+                    error: (err && (err.name === 'AbortError' || err.name === 'TimeoutError'))
+                        ? 'crt.sh timeout (4.5s)'
+                        : 'Browser CORS / rate-limit on crt.sh (server relay handles CT logs in live production)'
+                };
             }
         }
 
@@ -7884,19 +7962,40 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             if (catId === 'cat4') {
                 const ct = recon && recon.ct;
                 const isLive = Boolean(ct && ct.ok);
-                const chip = isLive ? '<span class="cat-source-chip live">LIVE CRT.SH</span>' : '<span class="cat-source-chip warn">BROWSER CT LIMITED / CATALOG</span>';
+                const isServerRelay = Boolean(ct && ct.source === 'crt.sh_server_relay');
+                const chipLabel = isLive
+                    ? (isServerRelay ? 'LIVE CRT.SH (SERVER RELAY)' : 'LIVE CRT.SH')
+                    : (recon && recon.state === 'loading' ? 'QUERYING CRT.SH' : 'CRT.SH RETRY / CATALOG');
+                const chip = isLive
+                    ? `<span class="cat-source-chip live">${chipLabel}</span>`
+                    : `<span class="cat-source-chip warn">${chipLabel}</span>`;
+                const recentRows = (isLive && Array.isArray(ct.entries) && ct.entries.length > 0)
+                    ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(15,23,42,0.08);display:flex;flex-direction:column;gap:4px;">
+                        <span style="font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#64748b;">Recent CT Timeline</span>
+                        ${ct.entries.slice(0, 5).map((e) => {
+                            const issued = e.notBefore ? String(e.notBefore).split('T')[0] : 'Unknown';
+                            const exp = e.notAfter ? String(e.notAfter).split('T')[0] : 'N/A';
+                            return `<div style="font-size:11px;line-height:1.45;color:#1e293b;">&#8226; <strong>${escapeHtml(issued)}</strong> &rarr; ${escapeHtml(exp)} &middot; ${escapeHtml(e.issuerCa || 'Unknown CA')} &middot; <span style="color:#475569;">${escapeHtml(e.commonName || item.domain)}</span></div>`;
+                        }).join('')}
+                       </div>`
+                    : '';
+                const formatCtStamp = (val) => val ? String(val).replace('T', ' ').slice(0, 19) + ' UTC' : 'N/A';
+                const liveBody = isLive
+                    ? (ct.count > 0
+                        ? `Total CT Entries: ${ct.count}${ct.uniqueCerts ? ` (${ct.uniqueCerts} unique cert${ct.uniqueCerts === 1 ? '' : 's'})` : ''}<br>Latest Issuer CA: ${escapeHtml(ct.latestCa || 'Unknown CA')}<br>Validity Window: ${escapeHtml(formatCtStamp(ct.notBefore))} &rarr; ${escapeHtml(formatCtStamp(ct.notAfter))}<br>SANs Observed: ${escapeHtml((ct.sans || []).join(', ') || item.domain)}${recentRows}`
+                        : `Result: 0 SSL certificates logged on crt.sh for <strong>${escapeHtml(item.domain)}</strong>.<br>Note: Domain may serve plain HTTP, use a parent wildcard cert, or have had no public CT issuance yet.`)
+                    : `Status: ${escapeHtml(ct ? ct.error : (recon && recon.state === 'loading' ? 'Querying crt.sh Certificate Transparency index...' : 'Pending CT check'))}<br>Backend Relay: /api/brand-protection/retry-ssl queries crt.sh directly on server-side when officer key is active.`
+                      + ` <div style="margin-top:8px;"><button type="button" class="btn-secondary-action" style="padding:5px 10px;font-size:11px;" onclick="triggerModalLiveRecon()">Retry Live CT Query</button></div>`;
                 return `
                     <div class="cat-source-row">${chip}${closeBtn}</div>
                     <div class="cat-tray-list">
                         <div class="inline-tray-cell">
                             <span class="inline-tray-k">Certificate Transparency Log Audit</span>
-                            <div class="cat-raw-mono">${isLive
-                                ? `Total Entries: ${ct.count}<br>Issuer: ${escapeHtml(ct.latestCa || 'Unknown CA')}<br>Validity: ${escapeHtml(ct.notBefore || 'N/A')} -> ${escapeHtml(ct.notAfter || 'N/A')}<br>SANs: ${escapeHtml((ct.sans || []).join(', ') || item.domain)}`
-                                : `Status: ${escapeHtml(ct ? ct.error : 'Pending CT check')}<br>Backend Engine: api/brand_protection_api.js &amp; api/zeroday.js query crt.sh on server-side (72h window).`}</div>
+                            <div class="cat-raw-mono">${liveBody}</div>
                         </div>
                         <div class="inline-tray-cell">
                             <span class="inline-tray-k">Catalog Telemetry Note</span>
-                            <span class="inline-tray-v">${escapeHtml(item.proofDesc2 || 'CT certificate timestamp monitoring requires server-side crt.sh fetch when browser CORS blocks direct JSON access.')}</span>
+                            <span class="inline-tray-v">${escapeHtml(item.proofDesc2 || 'CT certificate logs show public TLS certificates issued for lookalike domains over time.')}</span>
                         </div>
                     </div>`;
             }
@@ -8084,31 +8183,54 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             }
 
             // CAT 04: Certificate Transparency & SSL History (Never fake Let's Encrypt)
-            const ctOk = Boolean(recon && recon.ct && recon.ct.ok);
+            const ct = recon && recon.ct;
+            const ctOk = Boolean(ct && ct.ok);
+            const ctHasCerts = Boolean(ctOk && Number(ct.count) > 0);
+            const ctLoading = Boolean(recon && recon.state === 'loading' && !ct);
             if (document.getElementById('cat4Ct')) {
-                if (ctOk && recon.ct.notBefore) {
-                    document.getElementById('cat4Ct').innerText = `Issued ${recon.ct.notBefore.split('T')[0]} (${recon.ct.count} CT entries)`;
+                if (ctHasCerts && ct.notBefore) {
+                    document.getElementById('cat4Ct').innerText = `Issued ${String(ct.notBefore).split('T')[0]} (${ct.count} CT ${ct.count === 1 ? 'entry' : 'entries'})`;
+                } else if (ctHasCerts) {
+                    document.getElementById('cat4Ct').innerText = `${ct.count} CT ${ct.count === 1 ? 'entry' : 'entries'} logged on crt.sh`;
+                } else if (ctOk && Number(ct.count) === 0) {
+                    document.getElementById('cat4Ct').innerText = isBlocked
+                        ? 'Delegation Suspended (serverHold · 0 CT certs)'
+                        : '0 SSL certs logged on crt.sh for exact host';
                 } else if (isBlocked) {
                     document.getElementById('cat4Ct').innerText = 'Delegation Suspended (serverHold — No active edge cert)';
+                } else if (ctLoading) {
+                    document.getElementById('cat4Ct').innerText = 'Querying crt.sh Certificate Transparency...';
                 } else {
-                    document.getElementById('cat4Ct').innerText = (recon && recon.ct && recon.ct.error)
-                        ? 'Browser CT blocked/limited (Catalog note shown in details)'
+                    document.getElementById('cat4Ct').innerText = (ct && ct.error)
+                        ? 'crt.sh busy / retry needed (See details)'
                         : `${item.regDate || 'Pending'} (Test Catalog Snapshot)`;
                 }
             }
             if (document.getElementById('cat4Ca')) {
-                document.getElementById('cat4Ca').innerText = (ctOk && recon.ct.latestCa)
-                    ? recon.ct.latestCa
-                    : (isBlocked ? 'N/A (Suspended)' : 'Not fetched live in browser (See details)');
+                document.getElementById('cat4Ca').innerText = (ctHasCerts && ct.latestCa)
+                    ? ct.latestCa
+                    : (ctOk && Number(ct.count) === 0
+                        ? 'None logged in public CT'
+                        : (isBlocked ? 'N/A (Suspended)' : (ctLoading ? 'Checking Issuer CA...' : (ct && ct.error ? 'Unavailable — retry in details' : 'Pending crt.sh verification'))));
             }
             if (document.getElementById('cat4History')) {
-                document.getElementById('cat4History').innerText = ctOk
-                    ? `${recon.ct.count} historical CT log entry(s) found`
-                    : (recon && recon.state === 'loading' ? 'Querying crt.sh...' : 'Requires server crt.sh query (api/zeroday.js)');
+                document.getElementById('cat4History').innerText = ctHasCerts
+                    ? (ct.uniqueCerts && ct.uniqueCerts !== ct.count
+                        ? `${ct.uniqueCerts} unique cert(s) · ${ct.count} CT log entries`
+                        : `${ct.count} historical CT log entry(s)`)
+                    : (ctOk && Number(ct.count) === 0
+                        ? '0 CT entries returned by crt.sh'
+                        : (ctLoading ? 'Querying crt.sh...' : 'Click View details to retry CT query'));
             }
             if (document.getElementById('cat4Status')) {
-                document.getElementById('cat4Status').innerText = ctOk ? 'CT LIVE' : (isBlocked ? 'HELD' : 'CATALOG');
-                document.getElementById('cat4Status').className = ctOk ? 'metric-pill green' : (isBlocked ? 'metric-pill green' : 'metric-pill amber');
+                document.getElementById('cat4Status').innerText = ctHasCerts
+                    ? 'CT LIVE'
+                    : (ctOk && Number(ct.count) === 0
+                        ? '0 CERTS'
+                        : (isBlocked ? 'HELD' : (ctLoading ? 'SCANNING' : 'CT RETRY')));
+                document.getElementById('cat4Status').className = ctHasCerts
+                    ? 'metric-pill green'
+                    : (isBlocked ? 'metric-pill green' : 'metric-pill amber');
             }
 
             // CAT 05: Android Binary Forensics (Never show empty-string SHA256 e3b0c442 as malware)
