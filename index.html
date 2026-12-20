@@ -4111,7 +4111,6 @@
             justify-content: center;
             transform-origin: 50% 50%;
             will-change: transform;
-            animation: vpShieldBlockRecoil 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }
 
         .vp-front-clear-logo {
@@ -4125,182 +4124,23 @@
             user-select: none;
         }
 
-        .vp-shield-fx-overlay {
+        .vp-shield-tech-grid {
             position: absolute;
             inset: 0;
             width: 100%;
             height: 100%;
-            z-index: 3;
-            overflow: visible;
+            z-index: 1;
             pointer-events: none;
         }
 
-        .vp-threat-overlay {
+        .vp-swarm-canvas {
             position: absolute;
             inset: 0;
             width: 100%;
             height: 100%;
             z-index: 4;
-            overflow: visible;
             pointer-events: none;
-        }
-
-        .vp-shield-shockwave-outer {
-            transform-box: view-box;
-            transform-origin: 50% 49%;
-            opacity: 0;
-            animation: vpShockwaveOuter 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-        }
-
-        .vp-shield-shockwave-inner {
-            transform-box: view-box;
-            transform-origin: 50% 49%;
-            opacity: 0;
-            animation: vpShockwaveInner 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-        }
-
-        .vp-shield-perimeter-flash {
-            opacity: 0;
-            animation: vpPerimeterFlash 3.8s ease-out infinite;
-        }
-
-        .vp-shield-circuit-pulse {
-            opacity: 0;
-            animation: vpCircuitActivate 3.8s ease-out infinite;
-        }
-
-        .vp-shield-impact-spark {
-            transform-box: fill-box;
-            transform-origin: center;
-            opacity: 0;
-            animation: vpImpactSpark 3.8s ease-out infinite;
-        }
-
-        .vp-threat-packet-group {
-            opacity: 0;
-            will-change: transform, opacity;
-            animation: vpThreatIncoming 3.8s linear infinite;
-        }
-
-        .vp-threat-deflect-frag {
-            transform-box: fill-box;
-            transform-origin: center;
-            opacity: 0;
-            will-change: transform, opacity;
-            animation: vpThreatDeflect 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-        }
-
-        .vp-shatter-p {
-            transform-box: fill-box;
-            transform-origin: center;
-            opacity: 0;
-            will-change: transform, opacity;
-        }
-
-        .vp-shatter-p.p1 { animation: vpShatter1 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-        .vp-shatter-p.p2 { animation: vpShatter2 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-        .vp-shatter-p.p3 { animation: vpShatter3 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-        .vp-shatter-p.p4 { animation: vpShatter4 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-        .vp-shatter-p.p5 { animation: vpShatter5 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-
-        @keyframes vpThreatIncoming {
-            0%, 4% { transform: translate(26px, -24px); opacity: 0; }
-            9% { transform: translate(23px, -21px); opacity: 1; }
-            24% { transform: translate(11px, -10px); opacity: 1; }
-            33.5% { transform: translate(0.5px, -0.5px); opacity: 1; }
-            34.5%, 100% { transform: translate(0px, 0px); opacity: 0; }
-        }
-
-        @keyframes vpShieldBlockRecoil {
-            0%, 33% { transform: translate3d(0, 0, 0) scale(1); }
-            35.5% { transform: translate3d(-4px, 2.5px, 0) scale(0.982); }
-            40.5% { transform: translate3d(1.5px, -1px, 0) scale(1.016); }
-            48%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-        }
-
-        @keyframes vpShockwaveOuter {
-            0%, 33% { transform: scale(1); opacity: 0; }
-            35% { transform: scale(1.02); opacity: 0.92; }
-            50% { transform: scale(1.18); opacity: 0.36; }
-            64%, 100% { transform: scale(1.28); opacity: 0; }
-        }
-
-        @keyframes vpShockwaveInner {
-            0%, 33.5% { transform: scale(1); opacity: 0; }
-            37% { transform: scale(1.03); opacity: 0.85; }
-            58%, 100% { transform: scale(1.17); opacity: 0; }
-        }
-
-        @keyframes vpPerimeterFlash {
-            0%, 33% { opacity: 0; }
-            35.5% { opacity: 0.95; }
-            46% { opacity: 0.42; }
-            58%, 100% { opacity: 0; }
-        }
-
-        @keyframes vpCircuitActivate {
-            0%, 33% { opacity: 0; }
-            36% { opacity: 0.95; }
-            44% { opacity: 0.82; }
-            56%, 100% { opacity: 0; }
-        }
-
-        @keyframes vpImpactSpark {
-            0%, 33% { transform: scale(0.2); opacity: 0; }
-            35% { transform: scale(1.35); opacity: 1; }
-            44% { transform: scale(2.1); opacity: 0.25; }
-            50%, 100% { transform: scale(2.4); opacity: 0; }
-        }
-
-        @keyframes vpThreatDeflect {
-            0%, 33.5% { transform: translate(0, 0) rotate(0deg) scale(0.4); opacity: 0; }
-            35.5% { transform: translate(3px, -3px) rotate(25deg) scale(1); opacity: 1; }
-            52% { transform: translate(15px, -13px) rotate(110deg) scale(0.55); opacity: 0.55; }
-            64%, 100% { transform: translate(21px, -18px) rotate(160deg) scale(0); opacity: 0; }
-        }
-
-        @keyframes vpShatter1 {
-            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
-            35.5% { transform: translate(4px, -5px) scale(1.1); opacity: 1; }
-            58%, 100% { transform: translate(16px, -21px) scale(0); opacity: 0; }
-        }
-
-        @keyframes vpShatter2 {
-            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
-            35.5% { transform: translate(6px, -1px) scale(1); opacity: 1; }
-            58%, 100% { transform: translate(22px, -6px) scale(0); opacity: 0; }
-        }
-
-        @keyframes vpShatter3 {
-            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
-            35.5% { transform: translate(5px, 3px) scale(1.05); opacity: 0.95; }
-            58%, 100% { transform: translate(18px, 11px) scale(0); opacity: 0; }
-        }
-
-        @keyframes vpShatter4 {
-            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
-            35.5% { transform: translate(2px, -7px) scale(0.95); opacity: 0.9; }
-            58%, 100% { transform: translate(9px, -23px) scale(0); opacity: 0; }
-        }
-
-        @keyframes vpShatter5 {
-            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
-            35.5% { transform: translate(7px, 1px) scale(0.9); opacity: 0.95; }
-            58%, 100% { transform: translate(24px, 4px) scale(0); opacity: 0; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .vp-front-shield-core,
-            .vp-shield-shockwave-outer,
-            .vp-shield-shockwave-inner,
-            .vp-shield-perimeter-flash,
-            .vp-shield-circuit-pulse,
-            .vp-shield-impact-spark,
-            .vp-threat-packet-group,
-            .vp-threat-deflect-frag,
-            .vp-shatter-p {
-                animation: none !important;
-            }
+            display: block;
         }
 
         @media (max-width: 600px) {
@@ -4883,82 +4723,38 @@
                         </div>
                     </div>
 
-                    <!-- RIGHT SIDE: GIANT CLEAR-BACKGROUND ACTIVE DEFENSE SHIELD -->
+                    <!-- RIGHT SIDE: 360-DEGREE ENTERPRISE CYBER DEFENSE SHIELD RADAR -->
                     <div class="vp-front-logo-stage" aria-hidden="true">
-                        <div class="vp-front-radar-field">
+                        <div class="vp-front-radar-field" id="vpHeroRadarField">
                             <div class="vp-front-radar-ring r1"></div>
                             <div class="vp-front-radar-ring r2"></div>
                             <div class="vp-front-radar-ring r3"></div>
                             <div class="vp-front-radar-sweep"></div>
-                            <div class="vp-front-shield-core">
-                                <img src="shield_logo_dark.png" alt="VerifyPulse Emblem" class="vp-front-clear-logo">
-                                <svg class="vp-shield-fx-overlay" viewBox="0 0 100 100" aria-hidden="true">
-                                    <defs>
-                                        <linearGradient id="vpShieldShockGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                            <stop offset="0%" stop-color="#38bdf8"/>
-                                            <stop offset="50%" stop-color="#0ea5e9"/>
-                                            <stop offset="100%" stop-color="#0f172a"/>
-                                        </linearGradient>
-                                        <filter id="vpShieldGlow" x="-30%" y="-30%" width="160%" height="160%">
-                                            <feGaussianBlur stdDeviation="1.4" result="blur"/>
-                                            <feMerge>
-                                                <feMergeNode in="blur"/>
-                                                <feMergeNode in="SourceGraphic"/>
-                                            </feMerge>
-                                        </filter>
-                                    </defs>
-                                    <!-- Expanding Defensive Shockwaves Along Exact Shield Contour -->
-                                    <path class="vp-shield-shockwave-outer" d="M 49.8 16.0 L 76.2 25.5 L 76.2 38.5 C 76.2 56.5 64.5 72.0 49.8 82.0 C 35.2 72.0 23.5 56.5 23.5 38.5 L 23.5 25.5 Z" fill="none" stroke="url(#vpShieldShockGrad)" stroke-width="2.1" stroke-linejoin="round" filter="url(#vpShieldGlow)"/>
-                                    <path class="vp-shield-shockwave-inner" d="M 49.8 16.0 L 76.2 25.5 L 76.2 38.5 C 76.2 56.5 64.5 72.0 49.8 82.0 C 35.2 72.0 23.5 56.5 23.5 38.5 L 23.5 25.5 Z" fill="none" stroke="#bae6fd" stroke-width="1.2" stroke-linejoin="round"/>
-                                    <path class="vp-shield-perimeter-flash" d="M 49.8 16.0 L 76.2 25.5 L 76.2 38.5 C 76.2 56.5 64.5 72.0 49.8 82.0 C 35.2 72.0 23.5 56.5 23.5 38.5 L 23.5 25.5 Z" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round" filter="url(#vpShieldGlow)"/>
-                                    <!-- Internal Circuit Activation Pulse Matching Shield Circuit Pathways -->
-                                    <g class="vp-shield-circuit-pulse" filter="url(#vpShieldGlow)">
-                                        <path d="M 30.5 31.0 L 30.5 41.0 L 36.8 37.2 L 36.8 28.5 L 49.2 21.5 L 49.2 27.2 L 24.5 42.0" fill="none" stroke="#38bdf8" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path d="M 58.6 25.5 L 58.6 32.2 L 42.5 41.8 L 42.5 53.5 L 52.0 59.5 L 52.0 67.5" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path d="M 63.0 31.0 L 63.0 37.8 L 46.8 47.0 L 46.8 55.2 L 56.8 61.5 L 56.8 70.5" fill="none" stroke="#38bdf8" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path d="M 68.8 48.2 L 68.8 52.8 L 63.6 56.0" fill="none" stroke="#7dd3fc" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <circle cx="30.5" cy="29.5" r="1.8" fill="none" stroke="#bae6fd" stroke-width="1.1"/>
-                                        <circle cx="47.2" cy="68.2" r="1.8" fill="none" stroke="#bae6fd" stroke-width="1.1"/>
-                                        <circle cx="68.8" cy="46.8" r="1.8" fill="none" stroke="#bae6fd" stroke-width="1.1"/>
-                                    </g>
-                                    <!-- Shield Impact Rim Flash -->
-                                    <circle class="vp-shield-impact-spark" cx="75.8" cy="35.8" r="3.4" fill="#bae6fd" filter="url(#vpShieldGlow)"/>
-                                </svg>
-                            </div>
-                            <!-- Incoming Cyber Threat & Deflection Layer -->
-                            <svg class="vp-threat-overlay" viewBox="0 0 100 100" aria-hidden="true">
+                            <!-- Subtle Concentric Tech & Force-Field Perimeter Grid -->
+                            <svg class="vp-shield-tech-grid" viewBox="0 0 100 100" aria-hidden="true">
                                 <defs>
-                                    <linearGradient id="vpThreatBeamGrad" x1="100%" y1="0%" x2="0%" y2="100%">
-                                        <stop offset="0%" stop-color="#ef4444" stop-opacity="0"/>
-                                        <stop offset="55%" stop-color="#f97316" stop-opacity="0.75"/>
-                                        <stop offset="100%" stop-color="#ef4444" stop-opacity="1"/>
-                                    </linearGradient>
-                                    <filter id="vpThreatGlow" x="-40%" y="-40%" width="180%" height="180%">
-                                        <feGaussianBlur stdDeviation="1.1" result="blur"/>
-                                        <feMerge>
-                                            <feMergeNode in="blur"/>
-                                            <feMergeNode in="SourceGraphic"/>
-                                        </feMerge>
-                                    </filter>
+                                    <pattern id="vpHexGridPattern" width="6.5" height="5.6" patternUnits="userSpaceOnUse">
+                                        <polygon points="3.25,0.3 6.2,1.9 6.2,4.6 3.25,5.4 0.3,4.6 0.3,1.9" fill="none" stroke="rgba(15, 23, 42, 0.08)" stroke-width="0.22"/>
+                                    </pattern>
+                                    <radialGradient id="vpHexFadeMaskGrad" cx="50%" cy="50%" r="50%">
+                                        <stop offset="52%" stop-color="#ffffff" stop-opacity="0.95"/>
+                                        <stop offset="82%" stop-color="#ffffff" stop-opacity="0.35"/>
+                                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                                    </radialGradient>
+                                    <mask id="vpHexMeshMask">
+                                        <rect width="100" height="100" fill="url(#vpHexFadeMaskGrad)"/>
+                                    </mask>
                                 </defs>
-                                <!-- Impact Origin: (71.1, 38.2) at Shield Shoulder Boundary -->
-                                <g transform="translate(71.1, 38.2)">
-                                    <g class="vp-threat-packet-group" filter="url(#vpThreatGlow)">
-                                        <line x1="0" y1="0" x2="12" y2="-11" stroke="url(#vpThreatBeamGrad)" stroke-width="1.8" stroke-linecap="round"/>
-                                        <line x1="3.5" y1="-5.2" x2="7.5" y2="-5.2" stroke="#fb923c" stroke-width="0.9" stroke-linecap="round"/>
-                                        <line x1="1.8" y1="-1.5" x2="5.5" y2="-1.5" stroke="#fecaca" stroke-width="0.8" stroke-linecap="round"/>
-                                        <polygon points="0,0 3.2,-1.2 2.2,-2.2 1.2,-3.2" fill="#ef4444"/>
-                                        <circle cx="0.6" cy="-0.6" r="1.1" fill="#fff7ed"/>
-                                    </g>
-                                    <!-- Deflected Fragment & Shatter Sparks -->
-                                    <polygon class="vp-threat-deflect-frag" points="0,0 2.8,-0.8 1.6,-2.8" fill="#f97316" filter="url(#vpThreatGlow)"/>
-                                    <circle class="vp-shatter-p p1" cx="0" cy="0" r="1.35" fill="#ef4444"/>
-                                    <circle class="vp-shatter-p p2" cx="0" cy="0" r="1.15" fill="#fb923c"/>
-                                    <circle class="vp-shatter-p p3" cx="0" cy="0" r="1.05" fill="#38bdf8"/>
-                                    <circle class="vp-shatter-p p4" cx="0" cy="0" r="0.95" fill="#f87171"/>
-                                    <circle class="vp-shatter-p p5" cx="0" cy="0" r="1.1" fill="#bae6fd"/>
-                                </g>
+                                <circle cx="50" cy="50" r="46" fill="url(#vpHexGridPattern)" mask="url(#vpHexMeshMask)" opacity="0.72"/>
+                                <circle cx="50" cy="50" r="39.5" fill="none" stroke="rgba(15, 23, 42, 0.09)" stroke-width="0.35" stroke-dasharray="1.2 2.4"/>
+                                <circle cx="50" cy="50" r="46.5" fill="none" stroke="rgba(15, 23, 42, 0.07)" stroke-width="0.3" stroke-dasharray="0.8 3.2"/>
+                                <!-- Faint Defensive Force-Field Perimeter Ring Around Shield Contour -->
+                                <path d="M 49.9 21.4 L 72.1 29.3 L 72.1 40.4 C 72.1 55.4 62.3 68.3 49.9 76.6 C 37.5 68.3 27.7 55.4 27.7 40.4 L 27.7 29.3 Z" fill="none" stroke="rgba(14, 165, 233, 0.22)" stroke-width="0.5" stroke-dasharray="2.2 1.6"/>
                             </svg>
+                            <div class="vp-front-shield-core" id="vpHeroShieldCore">
+                                <img src="shield_logo_dark.png" alt="VerifyPulse Emblem" class="vp-front-clear-logo">
+                            </div>
+                            <canvas class="vp-swarm-canvas" id="vpHeroSwarmCanvas" aria-hidden="true"></canvas>
                         </div>
                     </div>
                 </div>
@@ -11084,6 +10880,448 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 else if (serv && curY >= serv.offsetTop) setFrontNavActive('services');
                 else setFrontNavActive('overview');
             }, { passive: true });
+        })();
+
+        (function initHeroShieldDefenseSwarm() {
+            const field = document.getElementById('vpHeroRadarField');
+            const canvas = document.getElementById('vpHeroSwarmCanvas');
+            const shieldCore = document.getElementById('vpHeroShieldCore');
+            if (!field || !canvas || !canvas.getContext) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const prefersReduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            const CX = 50;
+            const CY = 49.5;
+            // Exact VerifyPulse shield perimeter polygon in normalized 0..100 coordinates (+1.3 buffer)
+            const SHIELD_POLY = [
+                [49.9, 21.4],
+                [61.2, 25.4],
+                [72.1, 29.3],
+                [72.1, 40.4],
+                [70.2, 49.8],
+                [66.4, 58.6],
+                [60.2, 67.4],
+                [55.0, 72.5],
+                [49.9, 76.6],
+                [44.8, 72.5],
+                [39.6, 67.4],
+                [33.4, 58.6],
+                [29.6, 49.8],
+                [27.7, 40.4],
+                [27.7, 29.3],
+                [38.6, 25.4]
+            ];
+
+            // Circuit pathways mapped to hero shield coordinates (in 0..100 field space)
+            const CIRCUIT_PATHS = [
+                [[34.2, 34.4], [34.2, 42.6], [39.3, 39.5], [39.3, 32.5], [49.4, 26.8], [49.4, 31.4], [29.4, 43.3]],
+                [[57.0, 30.1], [57.0, 35.5], [43.9, 43.3], [43.9, 52.8], [51.6, 57.6], [51.6, 64.1]],
+                [[60.6, 34.5], [60.6, 40.0], [47.4, 47.5], [47.4, 54.1], [55.5, 59.3], [55.5, 66.5]],
+                [[65.3, 48.5], [65.3, 52.2], [61.0, 54.8]]
+            ];
+            const CIRCUIT_NODES = [
+                [34.2, 33.2],
+                [47.8, 64.7],
+                [65.3, 47.4]
+            ];
+
+            function getPerimeterHit(theta) {
+                const dx = Math.cos(theta);
+                const dy = Math.sin(theta);
+                let bestT = 27.5;
+                let bestNx = dx;
+                let bestNy = dy;
+                for (let i = 0; i < SHIELD_POLY.length; i++) {
+                    const a = SHIELD_POLY[i];
+                    const b = SHIELD_POLY[(i + 1) % SHIELD_POLY.length];
+                    const sx = b[0] - a[0];
+                    const sy = b[1] - a[1];
+                    const denom = dx * sy - dy * sx;
+                    if (Math.abs(denom) < 1e-6) continue;
+                    const qx = a[0] - CX;
+                    const qy = a[1] - CY;
+                    const t = (qx * sy - qy * sx) / denom;
+                    const u = (qx * dy - qy * dx) / denom;
+                    if (t > 0 && u >= -0.001 && u <= 1.001 && t < bestT) {
+                        bestT = t;
+                        const sLen = Math.hypot(sx, sy) || 1;
+                        bestNx = sy / sLen;
+                        bestNy = -sx / sLen;
+                        if (bestNx * dx + bestNy * dy < 0) {
+                            bestNx = -bestNx;
+                            bestNy = -bestNy;
+                        }
+                    }
+                }
+                return {
+                    r: bestT,
+                    x: CX + dx * bestT,
+                    y: CY + dy * bestT,
+                    nx: bestNx,
+                    ny: bestNy
+                };
+            }
+
+            const THREAT_COUNT = 26;
+            const KIND_STREAK = 0;
+            const KIND_NODE = 1;
+            const KIND_SHARD = 2;
+
+            function spawnThreat(staggerProgress) {
+                const angle = Math.random() * Math.PI * 2;
+                const skew = (Math.random() - 0.5) * 0.10;
+                const hit = getPerimeterHit(angle);
+                const startR = 47.0 + Math.random() * 3.8;
+                const travelDist = Math.max(8, startR - hit.r);
+                const progress = typeof staggerProgress === 'number' ? staggerProgress : 0;
+                return {
+                    angle,
+                    skew,
+                    hit,
+                    startR,
+                    r: startR - travelDist * progress,
+                    speed: 14.5 + Math.random() * 14.5,
+                    kind: Math.floor(Math.random() * 3),
+                    len: 3.4 + Math.random() * 3.8,
+                    opacity: 0.52 + Math.random() * 0.42,
+                    tone: Math.random() > 0.35 ? 'crimson' : 'amber',
+                    glitchSeed: Math.random() * Math.PI * 2
+                };
+            }
+
+            const threats = [];
+            for (let i = 0; i < THREAT_COUNT; i++) {
+                threats.push(spawnThreat((i / THREAT_COUNT) * 0.96));
+            }
+            const impacts = [];
+            const dissolveParticles = [];
+            const circuitPulses = [];
+
+            let widthPx = 400;
+            let heightPx = 400;
+            let dpr = 1;
+
+            function syncCanvasSize() {
+                const rect = field.getBoundingClientRect();
+                const w = rect.width > 40 ? rect.width : (window.innerWidth <= 600 ? 270 : 400);
+                const h = rect.height > 40 ? rect.height : w;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                widthPx = w;
+                heightPx = h;
+                const targetW = Math.round(w * dpr);
+                const targetH = Math.round(h * dpr);
+                if (canvas.width !== targetW || canvas.height !== targetH) {
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                }
+            }
+
+            syncCanvasSize();
+            if (window.ResizeObserver) {
+                const ro = new ResizeObserver(() => syncCanvasSize());
+                ro.observe(field);
+            } else {
+                window.addEventListener('resize', syncCanvasSize, { passive: true });
+            }
+
+            function emitImpact(threat, nowMs) {
+                const h = threat.hit;
+                impacts.push({
+                    x: h.x,
+                    y: h.y,
+                    nx: h.nx,
+                    ny: h.ny,
+                    angle: threat.angle,
+                    born: nowMs,
+                    life: 360
+                });
+                circuitPulses.push({
+                    x: h.x,
+                    y: h.y,
+                    born: nowMs,
+                    life: 440
+                });
+                const tangX = -h.ny;
+                const tangY = h.nx;
+                const pCount = 6;
+                for (let p = 0; p < pCount; p++) {
+                    const dir = (p % 2 === 0 ? 1 : -1) * (0.4 + Math.random() * 0.9);
+                    const outBias = Math.random() * 0.35;
+                    const spd = 7 + Math.random() * 11;
+                    dissolveParticles.push({
+                        x: h.x,
+                        y: h.y,
+                        vx: (tangX * dir + h.nx * outBias) * spd,
+                        vy: (tangY * dir + h.ny * outBias) * spd,
+                        size: 0.75 + Math.random() * 0.9,
+                        born: nowMs,
+                        life: 210 + Math.random() * 130,
+                        isCyan: p % 3 === 0
+                    });
+                }
+                // Cap arrays for steady memory
+                if (impacts.length > 36) impacts.splice(0, impacts.length - 36);
+                if (circuitPulses.length > 16) circuitPulses.splice(0, circuitPulses.length - 16);
+                if (dissolveParticles.length > 160) dissolveParticles.splice(0, dissolveParticles.length - 160);
+            }
+
+            function traceShieldClip(scale) {
+                ctx.beginPath();
+                SHIELD_POLY.forEach((pt, idx) => {
+                    const px = (pt[0] - CX) * scale + CX;
+                    const py = (pt[1] - CY) * scale + CY;
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+            }
+
+            let lastTs = performance.now();
+            let rafId = null;
+
+            function renderFrame(nowMs) {
+                const dt = Math.min(0.05, Math.max(0.004, (nowMs - lastTs) / 1000));
+                lastTs = nowMs;
+
+                const s = widthPx / 100;
+                ctx.setTransform(dpr * s, 0, 0, dpr * s, 0, 0);
+                ctx.clearRect(0, 0, 100, 100);
+
+                let activeRecentImpacts = 0;
+
+                // 1. Update & Draw 360-degree Cyber Threat Swarm (abstract data streaks, corrupted nodes, sharp shards)
+                for (let i = 0; i < threats.length; i++) {
+                    const th = threats[i];
+                    th.r -= th.speed * dt;
+                    if (th.r <= th.hit.r + 0.35) {
+                        emitImpact(th, nowMs);
+                        threats[i] = spawnThreat(0);
+                        continue;
+                    }
+                    const theta = th.angle + th.skew * ((th.r - th.hit.r) / 24);
+                    const cos = Math.cos(theta);
+                    const sin = Math.sin(theta);
+                    const hx = CX + cos * th.r;
+                    const hy = CY + sin * th.r;
+                    const fadeEdge = Math.min(1, (th.startR - th.r) / 5.5);
+                    const alpha = th.opacity * fadeEdge;
+                    const headColor = th.tone === 'crimson' ? `rgba(220, 38, 38, ${alpha})` : `rgba(234, 88, 12, ${alpha})`;
+                    const tailColor = th.tone === 'crimson' ? 'rgba(239, 68, 68, 0)' : 'rgba(249, 115, 22, 0)';
+
+                    if (th.kind === KIND_STREAK) {
+                        const tx = hx + cos * th.len;
+                        const ty = hy + sin * th.len;
+                        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+                        grad.addColorStop(0, tailColor);
+                        grad.addColorStop(1, headColor);
+                        ctx.strokeStyle = grad;
+                        ctx.lineWidth = 0.72;
+                        ctx.beginPath();
+                        ctx.moveTo(tx, ty);
+                        ctx.lineTo(hx, hy);
+                        ctx.stroke();
+
+                        // Subtle orthogonal telemetry tick
+                        const px = -sin * 0.65;
+                        const py = cos * 0.65;
+                        ctx.strokeStyle = `rgba(254, 202, 202, ${alpha * 0.9})`;
+                        ctx.lineWidth = 0.42;
+                        ctx.beginPath();
+                        ctx.moveTo(hx - px, hy - py);
+                        ctx.lineTo(hx + px, hy + py);
+                        ctx.stroke();
+                    } else if (th.kind === KIND_NODE) {
+                        const jitter = Math.sin(nowMs * 0.025 + th.glitchSeed) * 0.55;
+                        const tx = hx + cos * (th.len * 0.65);
+                        const ty = hy + sin * (th.len * 0.65);
+                        ctx.strokeStyle = `rgba(239, 68, 68, ${alpha * 0.55})`;
+                        ctx.lineWidth = 0.35;
+                        ctx.beginPath();
+                        ctx.moveTo(tx, ty);
+                        ctx.lineTo(hx, hy);
+                        ctx.stroke();
+
+                        ctx.fillStyle = headColor;
+                        ctx.fillRect(hx - 0.65, hy - 0.65, 1.3, 1.3);
+                        ctx.fillStyle = `rgba(251, 146, 60, ${alpha * 0.85})`;
+                        ctx.fillRect(hx + cos * 1.1 + jitter - 0.6, hy + sin * 1.1 - 0.22, 1.2, 0.44);
+                    } else {
+                        // Sharp inward vector probe shard
+                        const bx = hx + cos * (th.len * 0.85);
+                        const by = hy + sin * (th.len * 0.85);
+                        const px = -sin * 0.7;
+                        const py = cos * 0.7;
+                        ctx.fillStyle = headColor;
+                        ctx.beginPath();
+                        ctx.moveTo(hx, hy);
+                        ctx.lineTo(bx + px, by + py);
+                        ctx.lineTo(hx + cos * (th.len * 0.45), hy + sin * (th.len * 0.45));
+                        ctx.lineTo(bx - px, by - py);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+
+                // 2. Internal Shield Circuit Illumination Outward From Active Hit Sectors
+                if (circuitPulses.length > 0) {
+                    ctx.save();
+                    traceShieldClip(0.96);
+                    ctx.clip();
+                    for (let i = circuitPulses.length - 1; i >= 0; i--) {
+                        const cp = circuitPulses[i];
+                        const age = (nowMs - cp.born) / cp.life;
+                        if (age >= 1) {
+                            circuitPulses.splice(i, 1);
+                            continue;
+                        }
+                        const fade = (1 - age) * (1 - age);
+                        const spreadR = 4 + age * 28;
+                        const rg = ctx.createRadialGradient(cp.x, cp.y, 0.5, cp.x, cp.y, spreadR);
+                        rg.addColorStop(0, `rgba(56, 189, 248, ${0.42 * fade})`);
+                        rg.addColorStop(0.55, `rgba(14, 165, 233, ${0.18 * fade})`);
+                        rg.addColorStop(1, 'rgba(14, 165, 233, 0)');
+                        ctx.fillStyle = rg;
+                        ctx.fillRect(0, 0, 100, 100);
+                    }
+                    // Highlight internal circuit traces scaled by strongest active pulse
+                    let maxPulse = 0;
+                    for (const cp of circuitPulses) {
+                        const age = (nowMs - cp.born) / cp.life;
+                        if (age < 1) maxPulse = Math.max(maxPulse, Math.sin((1 - age) * Math.PI * 0.85));
+                    }
+                    if (maxPulse > 0.05) {
+                        ctx.strokeStyle = `rgba(56, 189, 248, ${0.62 * maxPulse})`;
+                        ctx.lineWidth = 0.68;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        for (const path of CIRCUIT_PATHS) {
+                            ctx.beginPath();
+                            path.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+                            ctx.stroke();
+                        }
+                        ctx.strokeStyle = `rgba(186, 230, 253, ${0.85 * maxPulse})`;
+                        ctx.lineWidth = 0.55;
+                        for (const node of CIRCUIT_NODES) {
+                            ctx.beginPath();
+                            ctx.arc(node[0], node[1], 1.15, 0, Math.PI * 2);
+                            ctx.stroke();
+                        }
+                    }
+                    ctx.restore();
+                }
+
+                // 3. Localized Perimeter Impact Arcs / Hex Ripples Along Shield Contour
+                for (let i = impacts.length - 1; i >= 0; i--) {
+                    const im = impacts[i];
+                    const age = (nowMs - im.born) / im.life;
+                    if (age >= 1) {
+                        impacts.splice(i, 1);
+                        continue;
+                    }
+                    if (age < 0.25) activeRecentImpacts++;
+                    const fade = Math.pow(1 - age, 1.6);
+                    const tangX = -im.ny;
+                    const tangY = im.nx;
+                    const span = 2.0 + age * 5.8;
+
+                    // Tangent energy arc along shield wall
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${0.95 * fade})`;
+                    ctx.lineWidth = 0.95 * fade + 0.25;
+                    ctx.beginPath();
+                    ctx.moveTo(im.x - tangX * span, im.y - tangY * span);
+                    ctx.lineTo(im.x + im.nx * 0.7, im.y + im.ny * 0.7);
+                    ctx.lineTo(im.x + tangX * span, im.y + tangY * span);
+                    ctx.stroke();
+
+                    // Localized expanding semi-hex ripple outward
+                    const outShift = age * 3.4;
+                    const hexR = 1.6 + age * 4.2;
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${0.85 * fade})`;
+                    ctx.lineWidth = 0.48;
+                    ctx.beginPath();
+                    for (let k = -2; k <= 2; k++) {
+                        const a = im.angle + k * 0.34;
+                        const px = im.x + im.nx * outShift + Math.cos(a) * hexR * 0.55;
+                        const py = im.y + im.ny * outShift + Math.sin(a) * hexR * 0.55;
+                        if (k === -2) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+
+                    // Pinpoint core contact flare
+                    if (age < 0.35) {
+                        const coreFade = 1 - age / 0.35;
+                        ctx.fillStyle = `rgba(224, 242, 254, ${coreFade})`;
+                        ctx.beginPath();
+                        ctx.arc(im.x, im.y, 1.05 * coreFade + 0.35, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // 4. Instant Neutralization Dissolve Sparks (Tangential Evaporation - Zero Bounce)
+                for (let i = dissolveParticles.length - 1; i >= 0; i--) {
+                    const dp = dissolveParticles[i];
+                    const age = (nowMs - dp.born) / dp.life;
+                    if (age >= 1) {
+                        dissolveParticles.splice(i, 1);
+                        continue;
+                    }
+                    dp.x += dp.vx * dt;
+                    dp.y += dp.vy * dt;
+                    dp.vx *= 0.90;
+                    dp.vy *= 0.90;
+                    const fade = 1 - age;
+                    ctx.fillStyle = dp.isCyan
+                        ? `rgba(56, 189, 248, ${0.9 * fade})`
+                        : `rgba(251, 146, 60, ${0.85 * fade})`;
+                    const sz = dp.size * (1 - age * 0.45);
+                    ctx.fillRect(dp.x - sz * 0.5, dp.y - sz * 0.5, sz, sz);
+                }
+
+                // Ultra-subtle <= 1px defensive stabilizer tremor on heavy impact bursts only (no bounce)
+                if (shieldCore) {
+                    if (activeRecentImpacts >= 2) {
+                        const jx = ((Math.random() - 0.5) * 1.4).toFixed(2);
+                        const jy = ((Math.random() - 0.5) * 1.4).toFixed(2);
+                        shieldCore.style.transform = `translate3d(${jx}px, ${jy}px, 0)`;
+                    } else if (shieldCore.style.transform) {
+                        shieldCore.style.transform = '';
+                    }
+                }
+
+                rafId = requestAnimationFrame(renderFrame);
+            }
+
+            function startLoop() {
+                if (prefersReduced || rafId !== null) return;
+                lastTs = performance.now();
+                rafId = requestAnimationFrame(renderFrame);
+            }
+
+            function stopLoop() {
+                if (rafId !== null) {
+                    cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+            }
+
+            const stage0 = document.getElementById('vpGatewayStage0');
+            if (window.IntersectionObserver && !prefersReduced) {
+                const io = new IntersectionObserver((entries) => {
+                    const vis = entries.some(e => e.isIntersecting);
+                    if (vis && (!stage0 || stage0.style.display !== 'none')) startLoop();
+                    else stopLoop();
+                }, { threshold: 0.05 });
+                io.observe(field);
+            } else if (!prefersReduced) {
+                startLoop();
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) stopLoop();
+                else if (!stage0 || stage0.style.display !== 'none') startLoop();
+            });
         })();
 
         restoreOrShowGateway();
