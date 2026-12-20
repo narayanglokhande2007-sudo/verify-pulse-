@@ -98,6 +98,7 @@
 
         body {
             font-family: var(--font-sans);
+            font-size: 16px;
             font-weight: 300;
             background-color: var(--bg-page);
             color: var(--text-heading);
@@ -561,7 +562,7 @@
             gap: 9px;
             padding: 7px 10px;
             border-radius: 8px;
-            font-size: 13px;
+            font-size: 14px;
             color: #020617;
             text-decoration: none;
             transition: all 0.2s var(--ease-spring);
@@ -610,7 +611,7 @@
             justify-content: space-between;
             padding: 10px 14px;
             border-radius: 10px;
-            font-size: 13px;
+            font-size: 14.5px;
             font-weight: 400;
             color: #24382c;
             text-decoration: none;
@@ -813,8 +814,8 @@
         }
 
         .studio-logo-icon {
-            width: 22px;
-            height: 22px;
+            width: 34px;
+            height: 34px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -828,20 +829,21 @@
             height: 100%;
             object-fit: contain;
             display: block;
+            mix-blend-mode: multiply;
         }
 
         .brand-meta-crumb {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 12.5px;
+            font-size: 14px;
             letter-spacing: 0.04em;
         }
 
         .brand-meta-crumb .crumb-brand {
             font-family: var(--font-logo);
             font-weight: 400; /* Regular Century Gothic */
-            font-size: 13.5px;
+            font-size: 18px;
             letter-spacing: 0.01em;
             color: #0f172a;
         }
@@ -880,7 +882,7 @@
             color: #1e293b;
             padding: 6px 14px;
             border-radius: 6px; /* rounded-md */
-            font-size: 13px; /* text-[13px] */
+            font-size: 14px;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.15s ease;
@@ -924,7 +926,7 @@
         }
 
         .pilot-label-text {
-            font-size: 11px; /* text-xs */
+            font-size: 12.5px; /* text-xs */
             color: #6b7280; /* text-gray-500 */
             font-weight: 700;
             text-transform: uppercase;
@@ -938,7 +940,7 @@
             color: #4b5563; /* text-gray-600 */
             padding: 5px 11px;
             border-radius: 6px; /* rounded-md */
-            font-size: 12px; /* text-xs */
+            font-size: 13.5px; /* text-xs */
             font-weight: 500;
             cursor: pointer;
             transition: all 0.15s ease;
@@ -1071,7 +1073,7 @@
 
         .header-greeting h1 {
             font-family: var(--font-heading); /* Urbanist Regular */
-            font-size: 26px;
+            font-size: 29px;
             font-weight: 400;
             letter-spacing: -0.02em;
             color: #0f172a;
@@ -1095,7 +1097,7 @@
         .header-greeting p,
         #headerSubCaption {
             font-family: var(--font-sans); /* Poppins Light */
-            font-size: 15px;
+            font-size: 16.5px;
             font-weight: 300;
             color: #020617;
             margin-top: 6px;
@@ -1110,7 +1112,7 @@
 
         .verifypulse-text-logo {
             font-family: var(--font-logo); /* Exact Century Gothic from official logo */
-            font-size: 21px;
+            font-size: 24px;
             font-weight: 400; /* Regular Century Gothic, not bold */
             letter-spacing: 0.01em;
             color: #0f172a;
@@ -1129,8 +1131,8 @@
         }
 
         .verifypulse-text-logo .logo-shield-mark {
-            width: 24px;
-            height: 24px;
+            width: 34px;
+            height: 34px;
             background: transparent;
             display: flex;
             align-items: center;
@@ -1145,13 +1147,13 @@
             height: 100%;
             object-fit: contain;
             display: block;
-            filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.15));
+            mix-blend-mode: multiply;
         }
 
         .verifypulse-text-logo .brand-wordmark {
             font-family: var(--font-logo); /* Exact Century Gothic */
             font-weight: 400; /* Regular Century Gothic */
-            font-size: 21px;
+            font-size: 24px;
             letter-spacing: 0.01em;
             display: inline-flex;
             align-items: center;
@@ -1690,7 +1692,7 @@
 
         .metric-label {
             font-family: var(--font-sans);
-            font-size: 12.5px;
+            font-size: 13.5px;
             font-weight: 600;
             color: #020617;
             text-transform: uppercase;
@@ -1700,7 +1702,7 @@
 
         .metric-pill {
             font-family: var(--font-sans);
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 600;
             padding: 2px 4px;
             border-radius: 0;
@@ -1749,7 +1751,7 @@
 
         .metric-subtext {
             font-family: var(--font-sans);
-            font-size: 14.5px;
+            font-size: 15.5px;
             font-weight: 300;
             color: #020617;
             margin-top: 4px;
@@ -2333,13 +2335,13 @@
         }
 
         .threat-select-pill .pill-domain {
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 700;
             color: #020617;
         }
 
         .threat-select-pill .pill-host {
-            font-size: 12.5px;
+            font-size: 13.5px;
             color: #0f172a;
             font-weight: 500;
         }
@@ -2641,13 +2643,13 @@
 
         .stat-box-val {
             font-family: var(--font-display);
-            font-size: 15px;
+            font-size: 16.5px;
             font-weight: 800;
             color: #ffffff;
         }
 
         .stat-box-lbl {
-            font-size: 11.5px;
+            font-size: 12.5px;
             color: #e2e8f0;
             margin-top: 2px;
         }
@@ -3310,7 +3312,7 @@
             display: flex;
             align-items: flex-start;
             gap: 8px;
-            font-size: 14px;
+            font-size: 15px;
             line-height: 1.5;
             color: #020617;
         }
@@ -3501,7 +3503,7 @@
         }
 
         .pillar-desc {
-            font-size: 14px;
+            font-size: 15px;
             color: #020617;
             line-height: 1.55;
             margin: 0;
@@ -3983,8 +3985,8 @@
         }
 
         .vp-front-brand-btn img {
-            width: 30px;
-            height: 30px;
+            width: 40px;
+            height: 40px;
             object-fit: contain;
             mix-blend-mode: multiply;
         }
@@ -4000,7 +4002,7 @@
             border: none;
             padding: 6px 2px;
             font-family: var(--font-body);
-            font-size: 13.5px;
+            font-size: 15px;
             font-weight: 500;
             color: #475569;
             cursor: pointer;
@@ -4056,15 +4058,15 @@
 
         .vp-front-radar-field {
             position: relative;
-            width: 360px;
-            height: 360px;
+            width: 400px;
+            height: 400px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         @media (max-width: 600px) {
-            .vp-front-radar-field { width: 250px; height: 250px; }
+            .vp-front-radar-field { width: 270px; height: 270px; }
         }
 
         .vp-front-radar-ring {
@@ -4091,17 +4093,16 @@
         .vp-front-clear-logo {
             position: relative;
             z-index: 2;
-            width: 280px;
-            height: 280px;
+            width: 325px;
+            height: 325px;
             object-fit: contain;
             mix-blend-mode: multiply;
-            filter: drop-shadow(0 16px 32px rgba(15, 23, 42, 0.09));
             pointer-events: none;
             user-select: none;
         }
 
         @media (max-width: 600px) {
-            .vp-front-clear-logo { width: 195px; height: 195px; }
+            .vp-front-clear-logo { width: 215px; height: 215px; }
         }
 
         /* Editorial Hairline Sections (Services & Privacy Policy — Zero Boxes) */
@@ -4111,7 +4112,7 @@
         }
 
         .vp-front-kicker {
-            font-size: 11.5px;
+            font-size: 13px;
             font-weight: 600;
             letter-spacing: 0.14em;
             text-transform: uppercase;
@@ -4122,7 +4123,7 @@
         .vp-front-section-title {
             font-family: var(--font-heading);
             font-weight: 400;
-            font-size: clamp(28px, 3.2vw, 38px);
+            font-size: clamp(30px, 3.5vw, 42px);
             line-height: 1.18;
             color: #020617;
             margin: 0 0 12px 0;
@@ -4130,7 +4131,7 @@
         }
 
         .vp-front-section-lead {
-            font-size: 15px;
+            font-size: 17px;
             line-height: 1.7;
             color: #334155;
             font-weight: 300;
@@ -4158,7 +4159,7 @@
 
         .vp-front-row-num {
             font-family: var(--font-mono);
-            font-size: 12.5px;
+            font-size: 13.5px;
             font-weight: 600;
             color: #64748b;
             padding-top: 3px;
@@ -4167,14 +4168,14 @@
 
         .vp-front-row-title {
             font-family: var(--font-heading);
-            font-size: 18.5px;
+            font-size: 20.5px;
             font-weight: 500;
             color: #020617;
             margin: 0 0 6px 0;
         }
 
         .vp-front-row-desc {
-            font-size: 14px;
+            font-size: 15.5px;
             line-height: 1.65;
             color: #334155;
             font-weight: 300;
@@ -4195,7 +4196,7 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 16px;
-            font-size: 13px;
+            font-size: 14.5px;
             color: #475569;
         }
 
@@ -4270,27 +4271,28 @@
         .vp-gw-shield-core {
             position: relative;
             z-index: 2;
-            width: 72px;
-            height: 72px;
-            border-radius: 20px;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 249, 0.85));
-            border: 1px solid rgba(255, 255, 255, 0.95);
-            box-shadow: inset 0 1px 2px #fff, 0 10px 24px rgba(15, 23, 42, 0.12);
+            width: 64px;
+            height: 64px;
+            border-radius: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         .vp-gw-shield-core img {
-            width: 44px;
-            height: 44px;
+            width: 56px;
+            height: 56px;
             object-fit: contain;
+            mix-blend-mode: multiply;
         }
 
         .vp-gw-brand-title {
             font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
             font-weight: 400;
-            font-size: 38px;
+            font-size: 40px;
             letter-spacing: -0.02em;
             color: #020617;
             line-height: 1.1;
@@ -4299,7 +4301,7 @@
 
         .vp-gw-subheadline {
             font-family: var(--font-heading);
-            font-size: 16.5px;
+            font-size: 18px;
             font-weight: 600;
             color: #1e293b;
             margin: 0 0 14px 0;
@@ -4307,7 +4309,7 @@
         }
 
         .vp-gw-intro-copy {
-            font-size: 14.5px;
+            font-size: 16px;
             line-height: 1.65;
             color: #334155;
             font-weight: 300;
@@ -4325,7 +4327,7 @@
             background: linear-gradient(135deg, #0f172a, #1e293b);
             color: #ffffff;
             font-family: var(--font-body);
-            font-size: 14.5px;
+            font-size: 15.5px;
             font-weight: 500;
             cursor: pointer;
             box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
@@ -4612,7 +4614,7 @@
                 <div class="vp-front-topbar-inner">
                     <button type="button" class="vp-front-brand-btn" onclick="switchFrontPageTab('overview')">
                         <img src="shield_logo_dark_256.png" alt="VerifyPulse">
-                        <span style="font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif; font-weight: 400; font-size: 20px; letter-spacing: -0.02em;">VerifyPulse</span>
+                        <span style="font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif; font-weight: 400; font-size: 24px; letter-spacing: -0.02em;">VerifyPulse</span>
                     </button>
 
                     <nav class="vp-front-nav">
@@ -4622,7 +4624,7 @@
                         <button type="button" class="vp-front-nav-link" id="navFrontEnterprise" onclick="switchFrontPageTab('enterprise')">Enterprise &amp; API</button>
                     </nav>
 
-                    <button type="button" class="vp-gw-primary-btn magnetic-btn vp-front-topbar-cta" style="padding: 9px 18px; font-size: 13.5px;" onclick="showGatewayStage(1)">
+                    <button type="button" class="vp-gw-primary-btn magnetic-btn vp-front-topbar-cta" style="padding: 10px 20px; font-size: 14.5px;" onclick="showGatewayStage(1)">
                         <span>Launch Brand Monitoring</span>
                         <span aria-hidden="true">&rarr;</span>
                     </button>
@@ -4634,11 +4636,11 @@
                 <div class="vp-front-hero" id="vpFrontHeroSection">
                     <div>
                         <div class="vp-front-kicker">ENTERPRISE B2B BRAND PROTECTION &middot; INDIA BFSI</div>
-                        <h1 class="vp-gw-brand-title" style="font-size: clamp(46px, 5.4vw, 66px); margin-bottom: 12px;">VerifyPulse</h1>
-                        <p class="vp-gw-subheadline" style="font-size: 21px; font-weight: 400; color: #1e293b; margin-bottom: 18px;">
+                        <h1 class="vp-gw-brand-title" style="font-size: clamp(48px, 5.6vw, 68px); margin-bottom: 12px;">VerifyPulse</h1>
+                        <p class="vp-gw-subheadline" style="font-size: 23px; font-weight: 400; color: #1e293b; margin-bottom: 18px;">
                             Unauthorized Lookalike &amp; Rogue APK Detection RADAR
                         </p>
-                        <p class="vp-gw-intro-copy" style="font-size: 15.5px; line-height: 1.72; max-width: 54ch; margin-bottom: 30px;">
+                        <p class="vp-gw-intro-copy" style="font-size: 17px; line-height: 1.72; max-width: 54ch; margin-bottom: 30px;">
                             VerifyPulse helps Indian Banks, NBFCs, and FinTech security teams identify unauthorized lookalike domains and rogue Android app hosts targeting their brand. Using live Google DNS-over-HTTPS checks across 58 Indian BFSI lookalike patterns, free-hosting PaaS checks, public SSL Certificate Transparency logs (crt.sh), and officer-approved whitelists, VerifyPulse isolates outside infrastructure and prepares IT Act Section 66D takedown notice drafts under full officer control.
                         </p>
 
@@ -4647,8 +4649,8 @@
                                 <span>Launch Brand Monitoring</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </button>
-                            <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('services')" style="font-size: 14px;">Explore B2B Services &darr;</button>
-                            <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('privacy')" style="font-size: 14px;">Data &amp; Privacy Policy &darr;</button>
+                            <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('services')" style="font-size: 15.5px;">Explore B2B Services &darr;</button>
+                            <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('privacy')" style="font-size: 15.5px;">Data &amp; Privacy Policy &darr;</button>
                         </div>
 
                         <div class="vp-gw-trust-strip" style="margin-top: 10px; border-top: 1px solid rgba(15, 23, 42, 0.10);">
@@ -4905,21 +4907,21 @@
             <div class="vp-gw-glass-card" style="padding: 32px 34px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <div class="vp-gw-shield-core" style="width: 44px; height: 44px; border-radius: 12px;">
-                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 28px; height: 28px;">
+                        <div class="vp-gw-shield-core" style="width: 56px; height: 56px; border-radius: 0; background: transparent; border: none; box-shadow: none;">
+                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 50px; height: 50px; mix-blend-mode: multiply;">
                         </div>
                         <div>
-                            <div style="font-family: 'Century Gothic', 'CenturyGothic', sans-serif; font-size: 20px; color: #020617;">VerifyPulse</div>
-                            <div style="font-size: 12px; color: #475569;">VERIFY-LOCK Zero-Trust Identity Gate</div>
+                            <div style="font-family: 'Century Gothic', 'CenturyGothic', sans-serif; font-size: 24px; color: #020617;">VerifyPulse</div>
+                            <div style="font-size: 13.5px; color: #475569;">VERIFY-LOCK Zero-Trust Identity Gate</div>
                         </div>
                     </div>
                     <button type="button" class="threat-filter-btn" onclick="showGatewayStage(0)">&larr; Back</button>
                 </div>
 
-                <h2 style="font-family: var(--font-heading); font-size: 28px; font-weight: 400; color: #020617; margin: 4px 0 6px 0;">Verify Your Access Role</h2>
-                <p style="font-size: 13px; color: #475569; margin: 0;">
+                <h2 style="font-family: var(--font-heading); font-size: 30px; font-weight: 400; color: #020617; margin: 4px 0 6px 0;">Verify Your Access Role</h2>
+                <p style="font-size: 14.5px; color: #475569; margin: 0;">
                     By continuing, you agree to the
-                    <button type="button" id="btnPrivacyPolicyToggle" onclick="togglePrivacyPolicyBox()" style="background: none; border: none; padding: 0; color: #0f172a; font-weight: 600; text-decoration: underline; cursor: pointer; font-size: 13px; text-align: left;">VerifyPulse Privacy Policy &amp; Acceptable Use Terms.</button>
+                    <button type="button" id="btnPrivacyPolicyToggle" onclick="togglePrivacyPolicyBox()" style="background: none; border: none; padding: 0; color: #0f172a; font-weight: 600; text-decoration: underline; cursor: pointer; font-size: 14.5px; text-align: left;">VerifyPulse Privacy Policy &amp; Acceptable Use Terms.</button>
                 </p>
 
                 <!-- Inline Privacy Policy Drawer -->
@@ -4984,8 +4986,8 @@
             <div class="vp-gw-glass-card" style="padding: 32px 34px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <div class="vp-gw-shield-core" style="width: 44px; height: 44px; border-radius: 12px;">
-                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 28px; height: 28px;">
+                        <div class="vp-gw-shield-core" style="width: 56px; height: 56px; border-radius: 0; background: transparent; border: none; box-shadow: none;">
+                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 50px; height: 50px; mix-blend-mode: multiply;">
                         </div>
                         <div>
                             <div style="font-family: 'Century Gothic', 'CenturyGothic', sans-serif; font-size: 20px; color: #020617;">VerifyPulse</div>
@@ -5049,8 +5051,8 @@
             <div class="vp-gw-glass-card" style="padding: 32px 34px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <div class="vp-gw-shield-core" style="width: 44px; height: 44px; border-radius: 12px;">
-                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 28px; height: 28px;">
+                        <div class="vp-gw-shield-core" style="width: 56px; height: 56px; border-radius: 0; background: transparent; border: none; box-shadow: none;">
+                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 50px; height: 50px; mix-blend-mode: multiply;">
                         </div>
                         <div>
                             <div style="font-family: 'Century Gothic', 'CenturyGothic', sans-serif; font-size: 20px; color: #020617;">VerifyPulse</div>
@@ -5095,8 +5097,8 @@
             <div class="vp-gw-glass-card" style="padding: 32px 34px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <div class="vp-gw-shield-core" style="width: 44px; height: 44px; border-radius: 12px;">
-                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 28px; height: 28px;">
+                        <div class="vp-gw-shield-core" style="width: 56px; height: 56px; border-radius: 0; background: transparent; border: none; box-shadow: none;">
+                            <img src="shield_logo_dark_256.png" alt="VerifyPulse" style="width: 50px; height: 50px; mix-blend-mode: multiply;">
                         </div>
                         <div>
                             <div style="font-family: 'Century Gothic', 'CenturyGothic', sans-serif; font-size: 20px; color: #020617;">VerifyPulse</div>
@@ -5273,18 +5275,18 @@
                     </button>
 
                     <div class="studio-brand-badge">
-                        <div class="studio-logo-icon" style="width: 24px; height: 24px;">
+                        <div class="studio-logo-icon" style="width: 36px; height: 36px;">
                             <img src="shield_logo_dark_256.png" class="brand-nav-shield" alt="VerifyPulse Shield Logo">
                         </div>
                         <div class="brand-meta-crumb" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                            <span class="crumb-brand" style="font-size: 16px;">VerifyPulse</span>
+                            <span class="crumb-brand" style="font-size: 19px;">VerifyPulse</span>
                             <span class="active-tenant-crumb" id="activeTenantCrumb" title="Single-Tenant Active Security Scope">TENANT &middot; Navi Finserv Ltd.</span>
                         </div>
                     </div>
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-                    <span class="staging-source-pill" id="vpAccessRolePill" style="display: none; font-size: 11.5px;">ROLE</span>
+                    <span class="staging-source-pill" id="vpAccessRolePill" style="display: none; font-size: 12.5px;">ROLE</span>
                     <div class="staging-source-pill" id="stagingSourceBadge" title="Isolated B2B RADAR Staging URL" style="border-left: 1px solid rgba(15,23,42,0.14); padding-left: 12px;">
                         <span class="pulse-dot" id="stagingSourceDot" style="background: #f59e0b; width: 6px; height: 6px;"></span>
                         <span id="stagingSourceText">B2B STAGING &middot; Connecting API...</span>

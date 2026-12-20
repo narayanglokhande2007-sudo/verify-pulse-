@@ -4,7 +4,7 @@
   "api/v1/scan.js": "64fd05b6fa69199c383a0064850a09f2f5edf7cf8bf4753870ff5b431186642f",
   "api/verify.js": "43100340e9f023cdafef0de10701bd5a2c9b26e615945ef49ed36127de1bf375",
   "enterprise.html": "89c5fbc0cce0d701279e2c5cd4b981468970b0df37a91393eac3f6f116af8a00",
-  "index.html": "c45498dcabe9f91ccc7157d308ca5f8d81654e8dcb4aa253fc27659326afb03e",
+  "index.html": "5320bc2f94555abe42273571eee986a820378ec61dd0df2dda1894b2907e9fe2",
   "lib/audit_events.js": "8362b1e9ec5bae5189560b9ddb9ab1435d264278928cf6136b810bf8a5040044",
   "lib/canary_engine.js": "d89e12786bd228b5a4056c6bbb762579997e6f0dd515affa0215565fc073e9db",
   "lib/db_helper.js": "892e2e9b0ef89b2a7fab9106a2a672452b7d32364052eff0af371f50dbdb0bd5",
