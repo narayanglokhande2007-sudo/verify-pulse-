@@ -5634,6 +5634,19 @@
                                         <div id="visualProofSuspectShotBox" style="min-height: 140px; display: flex; align-items: center; justify-content: center; border-radius: 8px; overflow: hidden; border: 1px solid rgba(15,23,42,0.08); background: #fff; font-size: 12px; color: #64748b;">Pending</div>
                                     </div>
                                 </div>
+
+                                <!-- Phase 1: Safe Human Review & Attach Verified Screenshot -->
+                                <div id="manualEvidencePanelSection" style="margin-top: 14px; padding: 14px; border-radius: 10px; border: 1px solid rgba(15, 23, 42, 0.12); background: rgba(248, 250, 252, 0.9);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                            <span class="shortcut-badge" style="font-size: 10.5px; font-weight: 700; background: #1e293b; color: #fff;">SAFE HUMAN REVIEW</span>
+                                            <span id="manualEvidenceSavedBadge" style="display: none; font-size: 11px; font-weight: 600; color: #065f46; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); padding: 2px 8px; border-radius: 5px;">EVIDENCE ATTACHED</span>
+                                        </div>
+                                        <a id="manualOpenSafeLink" href="https://example.com" target="_blank" rel="noopener noreferrer" class="threat-filter-btn" style="font-size: 12px; color: #0f172a; text-decoration: none; border-bottom: 1px solid rgba(15,23,42,0.35); padding-bottom: 2px;">Open Suspect Site Safely in New Tab &#8599;</a>
+                                    </div>
+                                    <div id="manualEvidenceDisplayCard" style="display: none; margin-bottom: 12px; padding: 12px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.35); background: #fff;"></div>
+                                    <div id="manualEvidenceUploadControls"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -6642,6 +6655,193 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         }
 
         const visualProofCache = {};
+        const manualEvidenceCache = {};
+
+        function renderManualEvidencePanel(dom, record) {
+            const safeLink = document.getElementById('manualOpenSafeLink');
+            const badge = document.getElementById('manualEvidenceSavedBadge');
+            const disp = document.getElementById('manualEvidenceDisplayCard');
+            const controls = document.getElementById('manualEvidenceUploadControls');
+            const cleanDom = String(dom || '').trim().toLowerCase();
+            if (safeLink && cleanDom) {
+                safeLink.href = `https://${cleanDom}/`;
+                safeLink.title = `Open https://${cleanDom}/ in a new isolated tab (external target)`;
+            }
+            const canWrite = !isGuestSandbox();
+            if (badge) badge.style.display = (record && record.image_data_url) ? 'inline-block' : 'none';
+            if (disp) {
+                if (record && record.image_data_url) {
+                    const uploadedAt = record.uploaded_at_utc ? String(record.uploaded_at_utc).replace('T', ' ').slice(0, 19) + ' UTC' : '';
+                    disp.style.display = 'block';
+                    disp.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                            <div style="font-size: 12px; color: #0f172a; line-height: 1.5;">
+                                <strong>Human-Verified Verdict:</strong> ${escapeHtml(String(record.verdict || 'NEEDS_MANUAL_CHECK'))} &middot;
+                                <strong>By:</strong> ${escapeHtml(String(record.operator || 'Authorised Analyst'))} ${uploadedAt ? `(${escapeHtml(uploadedAt)})` : ''}<br>
+                                <strong>Analyst Note:</strong> ${escapeHtml(String(record.note || ''))}
+                            </div>
+                            ${canWrite ? `<button type="button" class="threat-filter-btn" onclick="deleteManualScreenshotEvidence('${escapeHtml(cleanDom)}')" style="font-size: 11.5px; color: #991b1b;">Remove Screenshot</button>` : ''}
+                        </div>
+                        <img src="${escapeHtml(String(record.image_data_url))}" alt="Analyst verified screenshot" style="width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px; border: 1px solid rgba(15,23,42,0.1); background: #f8fafc;" />
+                    `;
+                } else {
+                    disp.style.display = 'none';
+                    disp.innerHTML = '';
+                }
+            }
+            if (controls) {
+                if (!canWrite) {
+                    controls.innerHTML = '<div style="font-size: 12px; color: #475569;">Unlock with your VerifyPulse Authority Key to attach human-verified screenshot evidence for this case.</div>';
+                } else {
+                    controls.innerHTML = `
+                        <div style="font-size: 12px; color: #334155; margin-bottom: 8px;">If a target shows a human-verification wall, open it in a safe tab, capture a screenshot (PNG/JPG/WebP), and attach it to this case:</div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                            <select id="manualEvidenceVerdictSelect" class="verify-lab-input" style="max-width: 220px; padding: 7px 10px; font-size: 12px;">
+                                <option value="CONFIRMED_SCAM">Confirmed Scam Screen</option>
+                                <option value="CONFIRMED_SAFE_UNRELATED">Confirmed Safe / Unrelated</option>
+                                <option value="CONFIRMED_SAFE_OFFICIAL">Official Brand Redirect</option>
+                                <option value="NEEDS_MANUAL_CHECK">Needs Follow-up Check</option>
+                            </select>
+                            <input type="text" id="manualEvidenceNoteInput" class="verify-lab-input" placeholder="What did you see? e.g. Fake KYC OTP page behind Cloudflare" style="flex: 1; min-width: 210px; padding: 7px 10px; font-size: 12px;">
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px;">
+                            <input type="file" id="manualEvidenceFileInput" accept="image/png,image/jpeg,image/webp" style="font-size: 12px; color: #0f172a;">
+                            <button type="button" class="btn-secondary-action magnetic-btn" id="btnAttachManualEvidence" onclick="uploadManualScreenshotEvidence()" style="font-size: 12px; padding: 7px 12px;">Attach Verified Screenshot</button>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        async function loadManualEvidenceForDomain(dom) {
+            const cleanDom = String(dom || '').trim().toLowerCase();
+            if (!cleanDom) return null;
+            const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
+            const cacheKey = `${targetBank}|${cleanDom}`;
+            try {
+                const res = await fetchWithTimeout(`/api/brand-protection/manual-evidence?bank_id=${encodeURIComponent(targetBank)}&domain=${encodeURIComponent(cleanDom)}`, 12000, {
+                    headers: getSessionB2bHeaders()
+                });
+                const raw = await res.text();
+                const json = raw ? JSON.parse(raw) : {};
+                if (res.ok && json.success) {
+                    manualEvidenceCache[cacheKey] = json.evidence || null;
+                    renderManualEvidencePanel(cleanDom, manualEvidenceCache[cacheKey]);
+                    return manualEvidenceCache[cacheKey];
+                }
+            } catch (e) {}
+            renderManualEvidencePanel(cleanDom, manualEvidenceCache[cacheKey] || null);
+            return null;
+        }
+
+        function compressImageFileToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Could not read image file.'));
+                reader.onload = () => {
+                    const rawUrl = String(reader.result || '');
+                    if (!/^data:image\/(png|jpeg|webp);base64,/i.test(rawUrl)) {
+                        reject(new Error('Only PNG, JPEG, or WebP screenshots are allowed.'));
+                        return;
+                    }
+                    if (rawUrl.length <= 420000) {
+                        resolve(rawUrl);
+                        return;
+                    }
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Invalid or corrupted image file.'));
+                    img.onload = () => {
+                        const maxW = 1280;
+                        const scale = img.width > maxW ? (maxW / img.width) : 1;
+                        const w = Math.max(1, Math.round(img.width * scale));
+                        const h = Math.max(1, Math.round(img.height * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+                        if (compressed.length > 580000) {
+                            reject(new Error('Screenshot still exceeds 450 KB after compression; crop or pick a smaller image.'));
+                            return;
+                        }
+                        resolve(compressed);
+                    };
+                    img.src = rawUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadManualScreenshotEvidence() {
+            if (isGuestSandbox()) {
+                showToast('Unlock with Authority Key first to attach verified screenshots.');
+                return;
+            }
+            const brandData = RADAR_DB[activeBrand] || RADAR_DB['navi'];
+            const item = (brandData && brandData.items && brandData.items[activeThreatIdx]) ? brandData.items[activeThreatIdx] : null;
+            if (!item || !item.domain) return;
+            const fileEl = document.getElementById('manualEvidenceFileInput');
+            const verdictEl = document.getElementById('manualEvidenceVerdictSelect');
+            const noteEl = document.getElementById('manualEvidenceNoteInput');
+            const btn = document.getElementById('btnAttachManualEvidence');
+            const file = fileEl && fileEl.files && fileEl.files[0];
+            if (!file) {
+                showToast('Choose a PNG, JPEG, or WebP screenshot file first.');
+                return;
+            }
+            if (btn) btn.disabled = true;
+            try {
+                const dataUrl = await compressImageFileToDataUrl(file);
+                const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
+                let operatorName = 'Authorised Analyst';
+                try { operatorName = (sessionStorage.getItem('vp_operator_name') || '').trim() || 'Authorised Analyst'; } catch (e) {}
+                const res = await fetchWithTimeout('/api/brand-protection/manual-evidence', 18000, {
+                    method: 'POST',
+                    headers: getSessionB2bHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({
+                        bank_id: targetBank,
+                        domain: item.domain,
+                        verdict: verdictEl ? verdictEl.value : 'NEEDS_MANUAL_CHECK',
+                        note: noteEl ? noteEl.value.trim() : '',
+                        operator: operatorName,
+                        image_data_url: dataUrl
+                    })
+                });
+                const raw = await res.text();
+                const json = raw ? JSON.parse(raw) : {};
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || json.error || `HTTP ${res.status}`);
+                }
+                manualEvidenceCache[`${targetBank}|${String(item.domain).toLowerCase()}`] = json.evidence;
+                renderManualEvidencePanel(item.domain, json.evidence);
+                showToast(`Saved verified screenshot for ${item.domain} (${json.persisted || 'saved'})`);
+            } catch (err) {
+                showToast(`Attach failed: ${(err && err.message) || 'Upload error'}`);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function deleteManualScreenshotEvidence(dom) {
+            if (isGuestSandbox() || !dom) return;
+            const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
+            try {
+                const res = await fetchWithTimeout('/api/brand-protection/manual-evidence', 15000, {
+                    method: 'POST',
+                    headers: getSessionB2bHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ bank_id: targetBank, domain: dom, action: 'delete' })
+                });
+                const raw = await res.text();
+                const json = raw ? JSON.parse(raw) : {};
+                if (!res.ok || !json.success) throw new Error(json.message || `HTTP ${res.status}`);
+                delete manualEvidenceCache[`${targetBank}|${dom}`];
+                renderManualEvidencePanel(dom, null);
+                showToast(`Removed attached screenshot for ${dom}`);
+            } catch (err) {
+                showToast(`Remove failed: ${(err && err.message) || 'Error'}`);
+            }
+        }
 
         function renderVisualProofResult(res) {
             const panel = document.getElementById('visualProofComparisonPanel');
@@ -6710,7 +6910,11 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         function syncVisualProofPanelForItem(item) {
             const panel = document.getElementById('visualProofComparisonPanel');
             if (!panel || !item || !item.domain) return;
-            const cached = visualProofCache[String(item.domain).toLowerCase()];
+            const domKey = String(item.domain).toLowerCase();
+            const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
+            const cachedManual = manualEvidenceCache[`${targetBank}|${domKey}`] || null;
+            renderManualEvidencePanel(domKey, cachedManual);
+            const cached = visualProofCache[domKey];
             if (cached) {
                 renderVisualProofResult(cached);
             } else {
@@ -6737,6 +6941,8 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             if (btn) btn.disabled = true;
 
             try {
+                renderManualEvidencePanel(item.domain, null);
+                loadManualEvidenceForDomain(item.domain);
                 const resp = await fetch('/api/brand-protection/visual-inspect', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

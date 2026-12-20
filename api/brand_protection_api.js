@@ -2223,6 +2223,127 @@ export async function handleVisualInspectEndpoint(req, res) {
     });
 }
 
+const ALLOWED_MANUAL_VERDICTS = new Set([
+    'CONFIRMED_SCAM',
+    'CONFIRMED_SAFE_UNRELATED',
+    'CONFIRMED_SAFE_OFFICIAL',
+    'NEEDS_MANUAL_CHECK'
+]);
+let manualEvidenceMemoryStore = {};
+
+function parseStrictImageDataUrl(rawUrl) {
+    const str = String(rawUrl || '').trim();
+    const m = str.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=\r\n]+)$/);
+    if (!m) return null;
+    const cleanB64 = m[2].replace(/[\r\n\s]/g, '');
+    const buf = Buffer.from(cleanB64, 'base64');
+    if (buf.length < 100 || buf.length > 460800) return null;
+    return `data:image/${m[1]};base64,${cleanB64}`;
+}
+
+export async function handleManualEvidenceEndpoint(req, res) {
+    if (req.method !== 'GET' && req.method !== 'POST' && req.method !== 'DELETE') {
+        return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Use GET, POST, or DELETE for manual-evidence.' });
+    }
+    const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
+    const isWrite = req.method === 'POST' || req.method === 'DELETE';
+    if (isWrite && !req._b2bAuth?.isAuthenticated) {
+        return res.status(401).json({
+            error: 'UNAUTHORIZED',
+            code: 'ENTERPRISE_KEY_REQUIRED',
+            message: 'Attaching or removing verified screenshot evidence requires an active VerifyPulse Authority Key.'
+        });
+    }
+    if (isWrite) {
+        const rl = enforceRateLimit(req, { scope: 'b2b:manual_evidence', limit: 20, windowMs: 60 * 1000 });
+        if (!rl.allowed) {
+            return res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many evidence uploads. Please wait a minute.' });
+        }
+    }
+
+    const rawBank = req.query?.bank_id || body.bank_id || 'navi';
+    const slugs = extractBrandRoots(rawBank);
+    const primary = slugs[0] || sanitizeBrandId(rawBank) || 'navi';
+    const dom = String(req.query?.domain || body.domain || '').trim().toLowerCase();
+
+    const store = await kvGetJson('vp:manual_evidence', manualEvidenceMemoryStore) || {};
+    const brandMap = (store[primary] && typeof store[primary] === 'object') ? { ...store[primary] } : {};
+
+    if (req.method === 'GET') {
+        if (dom) {
+            return res.status(200).json({
+                success: true,
+                bank_id: primary,
+                domain: dom,
+                storage: getKvConfig() ? 'kv' : (getNativeRedisUrl() ? 'redis' : 'memory'),
+                evidence: brandMap[dom] || null
+            });
+        }
+        return res.status(200).json({
+            success: true,
+            bank_id: primary,
+            storage: getKvConfig() ? 'kv' : (getNativeRedisUrl() ? 'redis' : 'memory'),
+            items: brandMap
+        });
+    }
+
+    if (!/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(dom)) {
+        return res.status(400).json({ error: 'INVALID_DOMAIN', message: 'Valid target domain is required.' });
+    }
+
+    const action = String(body.action || (req.method === 'DELETE' ? 'delete' : 'save')).trim().toLowerCase();
+    if (action === 'delete' || req.method === 'DELETE') {
+        delete brandMap[dom];
+        const nextStore = { ...store, [primary]: brandMap };
+        manualEvidenceMemoryStore = nextStore;
+        const saved = await kvSetJson('vp:manual_evidence', nextStore);
+        return res.status(200).json({
+            success: true,
+            deleted: true,
+            domain: dom,
+            persisted: saved ? (getKvConfig() ? 'kv' : 'redis') : 'memory'
+        });
+    }
+
+    const safeDataUrl = parseStrictImageDataUrl(body.image_data_url);
+    if (!safeDataUrl) {
+        return res.status(400).json({
+            error: 'INVALID_IMAGE',
+            message: 'Upload a valid PNG, JPEG, or WebP screenshot under 450 KB (SVG/HTML blocked for security).'
+        });
+    }
+
+    const rawVerdict = String(body.verdict || 'NEEDS_MANUAL_CHECK').trim().toUpperCase();
+    const verdict = ALLOWED_MANUAL_VERDICTS.has(rawVerdict) ? rawVerdict : 'NEEDS_MANUAL_CHECK';
+    const cleanNote = String(body.note || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    const operator = String(body.operator || req._b2bAuth?.officerRole || 'Authorised Analyst').replace(/[<>]/g, '').trim().slice(0, 80);
+
+    const record = {
+        domain: dom,
+        bank_id: primary,
+        verdict,
+        note: cleanNote || 'Manually reviewed and verified in browser.',
+        operator,
+        image_data_url: safeDataUrl,
+        uploaded_at_utc: new Date().toISOString()
+    };
+
+    brandMap[dom] = record;
+    const keys = Object.keys(brandMap);
+    if (keys.length > 40) {
+        delete brandMap[keys[0]];
+    }
+    const nextStore = { ...store, [primary]: brandMap };
+    manualEvidenceMemoryStore = nextStore;
+    const saved = await kvSetJson('vp:manual_evidence', nextStore);
+
+    return res.status(200).json({
+        success: true,
+        persisted: saved ? (getKvConfig() ? 'kv' : 'redis') : 'memory',
+        evidence: record
+    });
+}
+
 export async function verifyAuthorityKeyEndpoint(req, res) {
     if (!req._b2bAuth?.isAuthenticated) {
         return res.status(401).json({
@@ -2339,7 +2460,9 @@ export default async function handler(req, res) {
         queryAction === 'report-threat' || 
         path.includes('/report-threat') ||
         queryAction === 'whitelist' ||
-        path.includes('/whitelist')
+        path.includes('/whitelist') ||
+        queryAction === 'manual-evidence' ||
+        path.includes('/manual-evidence')
     );
 
     if (isStateChangingPost && !isAuthenticated) {
@@ -2385,6 +2508,9 @@ export default async function handler(req, res) {
 
     if (queryAction === 'access-requests' || path.includes('/access-requests')) {
         return handleAccessRequestsEndpoint(req, res);
+    }
+    if (queryAction === 'manual-evidence' || path.includes('/manual-evidence')) {
+        return handleManualEvidenceEndpoint(req, res);
     }
     if (req.method === 'POST' && (queryAction === 'visual-inspect' || path.includes('/visual-inspect'))) {
         return handleVisualInspectEndpoint(req, res);

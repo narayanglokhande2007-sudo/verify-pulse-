@@ -126,6 +126,8 @@ function Send-FounderAccessAlertEmail([hashtable]$Record) {
     }
 }
 
+$ManualEvidenceStore = @{}
+
 function Save-StagingState {
     $BrandDiscoveryCache.Clear()
     try {
@@ -137,6 +139,7 @@ function Save-StagingState {
             cases           = $CaseWorkflowStore
             whitelists      = $TenantWhitelistStore
             access_requests = @($OfficerAccessRequestsStore.ToArray())
+            manual_evidence = $ManualEvidenceStore
         }
         $json = $payload | ConvertTo-Json -Depth 10
         [System.IO.File]::WriteAllText($StagingStateFile, $json, [System.Text.Encoding]::UTF8)
@@ -187,6 +190,21 @@ function Load-StagingState {
                 $ah = @{}
                 foreach ($ap in $ar.PSObject.Properties) { $ah[$ap.Name] = $ap.Value }
                 if ($ah.ContainsKey('request_id')) { $OfficerAccessRequestsStore.Add($ah) }
+            }
+        }
+        if ($parsed.manual_evidence) {
+            foreach ($bp in $parsed.manual_evidence.PSObject.Properties) {
+                $bMap = @{}
+                if ($bp.Value) {
+                    foreach ($dp in $bp.Value.PSObject.Properties) {
+                        $eh = @{}
+                        if ($dp.Value) {
+                            foreach ($ep in $dp.Value.PSObject.Properties) { $eh[$ep.Name] = $ep.Value }
+                        }
+                        if ($eh.ContainsKey('domain')) { $bMap[$dp.Name] = $eh }
+                    }
+                }
+                $ManualEvidenceStore[$bp.Name] = $bMap
             }
         }
     } catch {}
@@ -656,7 +674,8 @@ function Invoke-CurlTextInspect([string]$TargetHost) {
                 $res.snippet = $bodyRaw
                 $tm = [regex]::Match($bodyRaw, '(?is)<title[^>]*>(.*?)</title>')
                 if ($tm.Success) {
-                    $res.title = ([regex]::Replace($tm.Groups[1].Value, '\s+', ' ')).Trim()
+                    $decodedTitle = [System.Net.WebUtility]::HtmlDecode($tm.Groups[1].Value)
+                    $res.title = ([regex]::Replace($decodedTitle, '\s+', ' ')).Trim()
                     if ($res.title.Length -gt 120) { $res.title = $res.title.Substring(0, 120) + '...' }
                 }
                 $checkLower = ($res.title + ' ' + $bodyRaw).ToLower()
@@ -2305,6 +2324,96 @@ try {
                     $Res.OutputStream.Write($bytes, 0, $bytes.Length)
                     $Res.Close()
                 }
+                }
+            }
+            elseif ($Path -eq '/api/brand-protection/manual-evidence') {
+                $isWrite = ($Req.HttpMethod -eq 'POST' -or $Req.HttpMethod -eq 'DELETE')
+                if ($isWrite -and -not $AuthSession.authenticated) {
+                    $Res.StatusCode = 401
+                    $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"error":"AUTHORITY_KEY_REQUIRED","message":"Attaching or removing verified screenshot evidence requires an active VerifyPulse Authority Key."}')
+                    $Res.ContentType = 'application/json; charset=utf-8'
+                    $Res.OutputStream.Write($bytes, 0, $bytes.Length)
+                    $Res.Close()
+                } else {
+                    $parsed = $null
+                    if ($isWrite) {
+                        $reader = New-Object System.IO.StreamReader($Req.InputStream, $Req.ContentEncoding)
+                        $rawBody = $reader.ReadToEnd(); $reader.Close()
+                        try { $parsed = $rawBody | ConvertFrom-Json -ErrorAction Stop } catch {}
+                    }
+                    $rawBank = if ($isWrite -and $parsed -and $parsed.bank_id) { [string]$parsed.bank_id } else { [string]$Req.QueryString['bank_id'] }
+                    if ([string]::IsNullOrWhiteSpace($rawBank) -and $AuthSession.locked) { $rawBank = [string]$AuthSession.tenant }
+                    if ([string]::IsNullOrWhiteSpace($rawBank)) { $rawBank = 'navi' }
+                    $slugs = @(Extract-BrandRoots $rawBank)
+                    $primary = if ($slugs.Count -gt 0) { [string]$slugs[0] } else { 'navi' }
+                    $dom = if ($isWrite -and $parsed -and $parsed.domain) { ([string]$parsed.domain).Trim().ToLower() } else { ([string]$Req.QueryString['domain']).Trim().ToLower() }
+
+                    if (-not $ManualEvidenceStore.ContainsKey($primary)) { $ManualEvidenceStore[$primary] = @{} }
+                    $brandMap = $ManualEvidenceStore[$primary]
+
+                    if ($Req.HttpMethod -eq 'GET') {
+                        $respObj = if ($dom) {
+                            $evItem = if ($brandMap.ContainsKey($dom)) { $brandMap[$dom] } else { $null }
+                            @{ success = $true; bank_id = $primary; domain = $dom; storage = 'file'; evidence = $evItem }
+                        } else {
+                            @{ success = $true; bank_id = $primary; storage = 'file'; items = $brandMap }
+                        }
+                        $bytes = [System.Text.Encoding]::UTF8.GetBytes(($respObj | ConvertTo-Json -Depth 7 -Compress))
+                    } elseif ($dom -notmatch '^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$') {
+                        $Res.StatusCode = 400
+                        $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"error":"INVALID_DOMAIN","message":"Valid target domain is required."}')
+                    } else {
+                        $act = if ($parsed -and $parsed.action) { ([string]$parsed.action).Trim().ToLower() } elseif ($Req.HttpMethod -eq 'DELETE') { 'delete' } else { 'save' }
+                        if ($act -eq 'delete' -or $Req.HttpMethod -eq 'DELETE') {
+                            if ($brandMap.ContainsKey($dom)) { $brandMap.Remove($dom) }
+                            Save-StagingState
+                            $bytes = [System.Text.Encoding]::UTF8.GetBytes((@{ success = $true; deleted = $true; domain = $dom; persisted = 'file' } | ConvertTo-Json -Compress))
+                        } else {
+                            $imgRaw = if ($parsed -and $parsed.image_data_url) { ([string]$parsed.image_data_url).Trim() } else { '' }
+                            $validImg = $null
+                            if ($imgRaw -match '^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=\r\n]+)$') {
+                                $fmt = $Matches[1]
+                                $cleanB64 = $Matches[2] -replace '[\r\n\s]', ''
+                                try {
+                                    $rawBytes = [System.Convert]::FromBase64String($cleanB64)
+                                    if ($rawBytes.Length -ge 100 -and $rawBytes.Length -le 460800) {
+                                        $validImg = "data:image/${fmt};base64,${cleanB64}"
+                                    }
+                                } catch {}
+                            }
+                            if (-not $validImg) {
+                                $Res.StatusCode = 400
+                                $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"error":"INVALID_IMAGE","message":"Upload a valid PNG, JPEG, or WebP screenshot under 450 KB (SVG/HTML blocked for security)."}')
+                            } else {
+                                $allowedV = @('CONFIRMED_SCAM', 'CONFIRMED_SAFE_UNRELATED', 'CONFIRMED_SAFE_OFFICIAL', 'NEEDS_MANUAL_CHECK')
+                                $vRaw = if ($parsed -and $parsed.verdict) { ([string]$parsed.verdict).Trim().ToUpper() } else { 'NEEDS_MANUAL_CHECK' }
+                                $verdict = if ($allowedV -contains $vRaw) { $vRaw } else { 'NEEDS_MANUAL_CHECK' }
+                                $noteClean = if ($parsed -and $parsed.note) { (([string]$parsed.note) -replace '[<>]', '' -replace '\s+', ' ').Trim() } else { '' }
+                                if ($noteClean.Length -gt 400) { $noteClean = $noteClean.Substring(0, 400) }
+                                if (-not $noteClean) { $noteClean = 'Manually reviewed and verified in browser.' }
+                                $opClean = if ($parsed -and $parsed.operator) { (([string]$parsed.operator) -replace '[<>]', '').Trim() } else { 'Authorised Analyst' }
+                                if ($opClean.Length -gt 80) { $opClean = $opClean.Substring(0, 80) }
+
+                                $rec = @{
+                                    domain = $dom
+                                    bank_id = $primary
+                                    verdict = $verdict
+                                    note = $noteClean
+                                    operator = $opClean
+                                    image_data_url = $validImg
+                                    uploaded_at_utc = [DateTime]::UtcNow.ToString('o')
+                                }
+                                $brandMap[$dom] = $rec
+                                Save-StagingState
+                                $bytes = [System.Text.Encoding]::UTF8.GetBytes((@{ success = $true; persisted = 'file'; evidence = $rec } | ConvertTo-Json -Depth 7 -Compress))
+                            }
+                        }
+                    }
+                    $Res.ContentType = 'application/json; charset=utf-8'
+                    $Res.AddHeader('Cache-Control', 'no-store, must-revalidate')
+                    $Res.ContentLength64 = $bytes.Length
+                    $Res.OutputStream.Write($bytes, 0, $bytes.Length)
+                    $Res.Close()
                 }
             }
             elseif ($Path -eq '/api/brand-protection/visual-inspect' -and $Req.HttpMethod -eq 'POST') {

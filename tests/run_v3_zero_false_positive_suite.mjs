@@ -3,7 +3,8 @@ import {
     INDIA_BFSI_DOMAIN_PATTERNS,
     isBrandMatch,
     enrichThreatsWithLiveProof,
-    applyWatchdogSnapshots
+    applyWatchdogSnapshots,
+    handleManualEvidenceEndpoint
 } from '../api/brand_protection_api.js';
 
 function jsonResponse(obj, status = 200) {
@@ -123,6 +124,67 @@ async function runSuite() {
     assert.ok(changedItems[0].state_change_alert.includes('Mail routing changed'), 'Watchdog must report MX activation');
     assert.ok(changedItems[0].state_change_alert.includes('Proof bucket shifted'), 'Watchdog must report bucket shift');
     passed++;
+
+    // 5. Phase 1 Safe Human Review / Manual Evidence Security & Round-Trip
+    const mockRes = () => {
+        const out = { statusCode: 200, body: null };
+        return {
+            status(c) { out.statusCode = c; return this; },
+            json(b) { out.body = b; return out; },
+            get result() { return out; }
+        };
+    };
+    const rUnauth = mockRes();
+    await handleManualEvidenceEndpoint({ method: 'POST', query: {}, body: { domain: 'naviapp.in' }, headers: {} }, rUnauth);
+    assert.equal(rUnauth.result.statusCode, 401, 'Unauthenticated manual evidence upload must fail with 401');
+
+    const rSvg = mockRes();
+    await handleManualEvidenceEndpoint({
+        method: 'POST',
+        query: {},
+        headers: {},
+        _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
+        body: {
+            bank_id: 'navi',
+            domain: 'naviapp.in',
+            image_data_url: 'data:image/svg+xml;base64,' + Buffer.from('<svg onload="alert(1)"></svg>').toString('base64')
+        }
+    }, rSvg);
+    assert.equal(rSvg.result.statusCode, 400, 'SVG XSS upload must be blocked (400)');
+
+    const fakePngB64 = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(140, 1)]).toString('base64');
+    const rSave = mockRes();
+    await handleManualEvidenceEndpoint({
+        method: 'POST',
+        query: {},
+        headers: {},
+        _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
+        body: {
+            bank_id: 'navi',
+            domain: 'naviapp.in',
+            verdict: 'CONFIRMED_SCAM',
+            note: 'Verified fake KYC portal manually <script>',
+            image_data_url: `data:image/png;base64,${fakePngB64}`
+        }
+    }, rSave);
+    assert.equal(rSave.result.statusCode, 200, 'Valid PNG upload must succeed');
+    assert.equal(rSave.result.body.evidence.note.includes('<script>'), false, 'Angle brackets stripped from note');
+
+    const rGet = mockRes();
+    await handleManualEvidenceEndpoint({ method: 'GET', query: { bank_id: 'navi', domain: 'naviapp.in' }, body: {} }, rGet);
+    assert.equal(rGet.result.statusCode, 200);
+    assert.equal(rGet.result.body.evidence.domain, 'naviapp.in');
+
+    const rDel = mockRes();
+    await handleManualEvidenceEndpoint({
+        method: 'POST',
+        query: {},
+        headers: {},
+        _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
+        body: { bank_id: 'navi', domain: 'naviapp.in', action: 'delete' }
+    }, rDel);
+    assert.equal(rDel.result.statusCode, 200);
+    passed += 3;
 
     console.log(`ALL ${passed} V3 ZERO-FALSE-POSITIVE SUITE CHECKS PASSED`);
 }
