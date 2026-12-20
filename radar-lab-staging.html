@@ -8372,6 +8372,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             const ch = sh.channels || {};
             const feedSt = ch.local_feed ? ch.local_feed.status : 'UNKNOWN';
             const dohSt = ch.google_doh ? `${ch.google_doh.status} (${ch.google_doh.succeeded || 0}/${ch.google_doh.checked || 0})` : 'UNKNOWN';
+            const paasSt = ch.paas_hosting ? `${ch.paas_hosting.status} (${ch.paas_hosting.succeeded || 0}/${ch.paas_hosting.checked || 0})` : null;
             const ctSt = ch.ssl_ct_logs ? `${ch.ssl_ct_logs.status} (${ch.ssl_ct_logs.entries_scanned || 0} certs)` : 'UNKNOWN';
             const needsSslRetry = Boolean(ch.ssl_ct_logs && ch.ssl_ct_logs.status !== 'OK' && !isGuestSandbox());
             const retryBtnHtml = needsSslRetry
@@ -8400,6 +8401,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                         <span class="metric-pill ${pillClass(feedSt)}" style="font-size: 11px;">Feed: ${escapeHtml(feedSt)}</span>
                         <span class="metric-pill ${pillClass(ch.google_doh ? ch.google_doh.status : '')}" style="font-size: 11px;">DNS: ${escapeHtml(dohSt)}</span>
+                        ${paasSt ? `<span class="metric-pill ${pillClass(ch.paas_hosting.status)}" style="font-size: 11px;">PaaS: ${escapeHtml(paasSt)}</span>` : ''}
                         <span class="metric-pill ${pillClass(ch.ssl_ct_logs ? ch.ssl_ct_logs.status : '')}" style="font-size: 11px;">SSL Logs: ${escapeHtml(ctSt)}</span>
                         ${retryBtnHtml}
                     </div>

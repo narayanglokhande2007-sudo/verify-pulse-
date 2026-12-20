@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {
     INDIA_BFSI_DOMAIN_PATTERNS,
+    PAAS_PLATFORM_SUFFIXES,
+    buildPaaSSubdomainCandidates,
+    isPaaSDefaultNotFound,
+    discoverRealBrandThreatsDetailed,
     isBrandMatch,
     enrichThreatsWithLiveProof,
     applyWatchdogSnapshots,
@@ -250,6 +254,85 @@ async function runSuite() {
         else process.env.BROWSERLESS_API_TOKEN = prevBToken;
     }
     passed += 3;
+
+    // 7. PaaS Free-Hosting Subdomain Helpers + 404 Placeholder Guard
+    assert.ok(PAAS_PLATFORM_SUFFIXES.includes('vercel.app'));
+    const paasList = buildPaaSSubdomainCandidates('sbi');
+    assert.ok(paasList.includes('sbi-kyc.vercel.app') && paasList.includes('sbi-app.pages.dev'));
+    assert.equal(isPaaSDefaultNotFound('sbi-kyc.vercel.app', 404, '404: DEPLOYMENT_NOT_FOUND', ''), true);
+    assert.equal(isPaaSDefaultNotFound('sbi-kyc.vercel.app', 200, 'The deployment could not be found', ''), true);
+    assert.equal(isPaaSDefaultNotFound('sbi-kyc.vercel.app', 200, 'SBI YONO KYC Verification', 'Enter OTP and PAN'), false);
+    passed++;
+
+    // 8. Dual Desktop + Mobile UA Cloaking & Hidden .APK Endpoint Probing
+    const cloakDoh = {
+        'hdfcbank.com:A': [{ type: 1, data: '103.1.2.3' }],
+        'hdfcbank.com:NS': [{ type: 2, data: 'ns1.hdfcbank.com.' }],
+        'hdfc-cloak.in:NS': [{ type: 2, data: 'ns1.cloudflare.com.' }],
+        'hdfc-cloak.in:MX': [],
+        'hdfc-cloak.in:TXT': [],
+        'hdfc-dropper.in:NS': [{ type: 2, data: 'ns1.hostinger.com.' }],
+        'hdfc-dropper.in:MX': [],
+        'hdfc-dropper.in:TXT': [],
+        'sbi.co.in:A': [{ type: 1, data: '103.10.20.30' }],
+        'sbi.co.in:NS': [{ type: 2, data: 'ns1.sbi.co.in.' }],
+        'sbi-kyc.vercel.app:NS': [{ type: 2, data: 'ns1.vercel-dns.com.' }],
+        'sbi-kyc.vercel.app:MX': [],
+        'sbi-kyc.vercel.app:TXT': []
+    };
+    const origFetch3 = globalThis.fetch;
+    globalThis.fetch = async (url, opts = {}) => {
+        const u = String(url);
+        const ua = String(opts?.headers?.['User-Agent'] || '');
+        const method = String(opts?.method || 'GET').toUpperCase();
+        if (u.startsWith('https://dns.google/resolve?')) {
+            const parsed = new URL(u);
+            const name = parsed.searchParams.get('name')?.toLowerCase();
+            const type = parsed.searchParams.get('type')?.toUpperCase();
+            return jsonResponse({ Answer: cloakDoh[`${name}:${type}`] || [] });
+        }
+        if (u.startsWith('https://crt.sh/')) {
+            return jsonResponse([]);
+        }
+        if (u === 'https://hdfc-cloak.in/') {
+            if (ua.includes('Android')) {
+                return htmlResponse('<html><title>HDFC YONO KYC App Update</title><body>Download HDFC APK &amp; verify PAN card OTP</body></html>', 200);
+            }
+            return htmlResponse('<html><title>Coming Soon</title><body>Maintenance window</body></html>', 200);
+        }
+        if (u === 'https://hdfc-dropper.in/' && method === 'GET') {
+            return htmlResponse('<html><body>Not Found</body></html>', 404);
+        }
+        if (u === 'https://hdfc-dropper.in/app.apk' && method === 'HEAD') {
+            return new Response(null, { status: 200, headers: { 'content-type': 'application/vnd.android.package-archive' } });
+        }
+        if (u === 'https://sbi-kyc.vercel.app/') {
+            return htmlResponse('<html><title>SBI KYC Instant Update</title><body>Verify SBI PAN card &amp; OTP</body></html>', 200);
+        }
+        return htmlResponse('<html><body>404 DEPLOYMENT_NOT_FOUND</body></html>', 404);
+    };
+    try {
+        const cloakItems = [
+            { domain: 'hdfc-cloak.in', ip: '104.21.1.2', source: 'Google DoH', vector_type: 'PHISHING_DOMAIN' },
+            { domain: 'hdfc-dropper.in', ip: '195.35.1.2', source: 'Google DoH', vector_type: 'PHISHING_DOMAIN' }
+        ];
+        await enrichThreatsWithLiveProof(cloakItems, 'hdfc', ['hdfc', 'hdfcbank'], []);
+        const byCloak = Object.fromEntries(cloakItems.map(i => [i.domain, i]));
+        assert.equal(byCloak['hdfc-cloak.in'].evidence_bucket, 'CONFIRMED', 'Mobile UA cloaking must escalate to CONFIRMED');
+        assert.ok(byCloak['hdfc-cloak.in'].confidence_score >= 0.90);
+        assert.equal(byCloak['hdfc-dropper.in'].evidence_bucket, 'CONFIRMED', 'Hidden /app.apk binary must escalate to CONFIRMED');
+        assert.equal(byCloak['hdfc-dropper.in'].vector_type, 'ROGUE_APK');
+
+        // Live PaaS Channel Discovery inside discoverRealBrandThreatsDetailed
+        const paasScan = await discoverRealBrandThreatsDetailed('sbi');
+        assert.equal(paasScan.scan_health.channels.paas_hosting.status, 'OK');
+        assert.equal(paasScan.scan_health.channels.paas_hosting.live_hits, 1, 'Only live sbi-kyc.vercel.app (not 404 siblings) should count as hit');
+        const paasHit = paasScan.items.find(x => x.domain === 'sbi-kyc.vercel.app');
+        assert.ok(paasHit && paasHit.evidence_bucket === 'CONFIRMED', 'Live PaaS KYC scam must pass through 5-Gate firewall into CONFIRMED');
+    } finally {
+        globalThis.fetch = origFetch3;
+    }
+    passed += 2;
 
     console.log(`ALL ${passed} V3 ZERO-FALSE-POSITIVE SUITE CHECKS PASSED`);
 }

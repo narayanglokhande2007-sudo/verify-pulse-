@@ -435,21 +435,73 @@ async function fetchDohAnswers(name, type, timeoutMs = 2400) {
     }
 }
 
-async function passiveHttpInspect(domain) {
+const DESKTOP_CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const MOBILE_ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const LURE_REGEX = /\b(loan|instant loan|personal loan|kyc|yono|credit card|apply now|disbursal|otp|aadhaar|pan card|download apk|netbanking|verify account|rbi|nbfc|cibil|ifsc)\b/i;
+const FOREIGN_LENDER_REGEX = /student loan refinance|federal student|social security number|\bfdic\b|401k/i;
+const SENSITIVE_FORM_REGEX = /<input[^>]+type=["']?(password|tel)|enter otp|aadhaar|pan number/i;
+const PARKED_HTML_REGEX = /domain is for sale|buy this domain|hugedomains|afternic|sedo domain|dan\.com|parkingcrew|domain parked|parked free|courtesy of godaddy/i;
+
+export const PAAS_PLATFORM_SUFFIXES = ['vercel.app', 'netlify.app', 'pages.dev', 'web.app', 'firebaseapp.com', 'github.io', 'blogspot.com'];
+
+export function buildPaaSSubdomainCandidates(primarySlug) {
+    const clean = String(primarySlug || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (!clean || clean.length < 2) return [];
+    const candidates = [
+        `${clean}-kyc.vercel.app`,
+        `${clean}-loan.vercel.app`,
+        `${clean}-app.vercel.app`,
+        `${clean}-kyc.netlify.app`,
+        `${clean}-loan.netlify.app`,
+        `${clean}-kyc.pages.dev`,
+        `${clean}-app.pages.dev`,
+        `${clean}-kyc.web.app`,
+        `${clean}-app.web.app`,
+        `${clean}-verify.github.io`
+    ];
+    return Array.from(new Set(candidates));
+}
+
+export function isPaaSDefaultNotFound(domain, httpCode, pageTitle, bodySnippet) {
+    const d = normalizeDomainToken(domain);
+    if (!PAAS_PLATFORM_SUFFIXES.some(sfx => d === sfx || d.endsWith(`.${sfx}`))) return false;
+    if (httpCode === 404) return true;
+    const text = `${pageTitle || ''} ${bodySnippet || ''}`.toLowerCase();
+    return /deployment_not_found|the deployment could not be found|there isn't a github pages site here|page not found · github pages|firebase hosting setup complete|looks like you've followed a broken link/i.test(text);
+}
+
+function isApkResponseMatch(probe) {
+    if (!probe || !probe.httpCode) return false;
+    const ct = String(probe.contentType || '').toLowerCase();
+    const cd = String(probe.contentDisposition || '').toLowerCase();
+    const red = String(probe.redirectLoc || '');
+    if (ct.includes('application/vnd.android.package-archive')) return true;
+    if (ct.includes('application/octet-stream') && /\.apk\b/i.test(cd)) return true;
+    if (probe.httpCode >= 300 && probe.httpCode < 400 && /\.apk($|[?#])/i.test(red)) return true;
+    return false;
+}
+
+export async function passiveHttpInspect(domain, opts = {}) {
+    const reqPath = opts.path || '/';
+    const method = opts.method || 'GET';
+    const userAgent = opts.userAgent || DESKTOP_CHROME_UA;
+    const timeoutMs = opts.timeoutMs || 3800;
     try {
-        const res = await fetch(`https://${domain}/`, {
-            method: 'GET',
+        const res = await fetch(`https://${domain}${reqPath}`, {
+            method,
             redirect: 'manual',
             headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+                'User-Agent': userAgent
             },
-            signal: AbortSignal.timeout(3800)
+            signal: AbortSignal.timeout(timeoutMs)
         });
         const httpCode = res.status;
         const redirectLoc = res.headers.get('location') || '';
+        const contentType = res.headers.get('content-type') || '';
+        const contentDisposition = res.headers.get('content-disposition') || '';
         let pageTitle = '';
         let bodySnippet = '';
-        if (httpCode >= 200 && httpCode < 300) {
+        if (method !== 'HEAD' && httpCode >= 200 && httpCode < 300) {
             const raw = await res.text().catch(() => '');
             bodySnippet = raw.slice(0, 12288);
             const titleM = bodySnippet.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
@@ -457,10 +509,46 @@ async function passiveHttpInspect(domain) {
                 pageTitle = titleM[1].replace(/\s+/g, ' ').trim().slice(0, 95);
             }
         }
-        return { httpCode, redirectLoc, pageTitle, bodySnippet };
+        return { ok: true, httpCode, redirectLoc, contentType, contentDisposition, pageTitle, bodySnippet };
     } catch {
-        return { httpCode: 0, redirectLoc: '', pageTitle: '', bodySnippet: '' };
+        return { ok: false, httpCode: 0, redirectLoc: '', contentType: '', contentDisposition: '', pageTitle: '', bodySnippet: '' };
     }
+}
+
+async function probeMobileAndApkCloaking(domain, slugs) {
+    const [mobileProbe, apkHead, downloadHead] = await Promise.all([
+        passiveHttpInspect(domain, { path: '/', method: 'GET', userAgent: MOBILE_ANDROID_UA, timeoutMs: 2400 }),
+        passiveHttpInspect(domain, { path: '/app.apk', method: 'HEAD', userAgent: MOBILE_ANDROID_UA, timeoutMs: 1800 }),
+        passiveHttpInspect(domain, { path: '/download', method: 'HEAD', userAgent: MOBILE_ANDROID_UA, timeoutMs: 1800 })
+    ]);
+
+    if (isApkResponseMatch(apkHead)) {
+        return { detected: true, kind: 'HIDDEN_APK', path: '/app.apk', detail: 'Hidden Rogue APK Binary Endpoint Verified (/app.apk)' };
+    }
+    if (isApkResponseMatch(downloadHead)) {
+        return { detected: true, kind: 'HIDDEN_APK', path: '/download', detail: 'Hidden Rogue APK Download Redirect Verified (/download)' };
+    }
+    if (isApkResponseMatch(mobileProbe)) {
+        return { detected: true, kind: 'MOBILE_APK_CLOAK', path: '/', detail: 'Mobile Android UA Redirects Directly to .APK Payload' };
+    }
+
+    if (mobileProbe.httpCode >= 200 && mobileProbe.httpCode < 300) {
+        const mobText = `${mobileProbe.pageTitle} ${mobileProbe.bodySnippet}`.toLowerCase();
+        if (!PARKED_HTML_REGEX.test(mobText) && !FOREIGN_LENDER_REGEX.test(mobText) && !isPaaSDefaultNotFound(domain, mobileProbe.httpCode, mobileProbe.pageTitle, mobileProbe.bodySnippet)) {
+            const hasBrand = slugs.some(s => s && s.length >= 2 && mobText.includes(s.toLowerCase()));
+            const hasLure = LURE_REGEX.test(mobText) || SENSITIVE_FORM_REGEX.test(mobText) || /\.apk\b/i.test(mobText);
+            if (hasBrand && hasLure) {
+                return {
+                    detected: true,
+                    kind: 'MOBILE_UA_CLOAK',
+                    path: '/',
+                    pageTitle: mobileProbe.pageTitle,
+                    detail: 'Mobile Cloaking Detected (Android UA Served Brand + Lure/APK Content)'
+                };
+            }
+        }
+    }
+    return { detected: false };
 }
 
 export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, customWhitelist) {
@@ -472,7 +560,7 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
     const officialNs = officialNsAns.filter(a => a.type === 2 && a.data).map(a => String(a.data).replace(/\.$/, '').toLowerCase());
     const officialA = officialAAns.filter(a => a.type === 1 && a.data).map(a => String(a.data).trim());
 
-    const probeSlice = items.slice(0, 18);
+    const probeSlice = items.slice(0, 22);
     await Promise.all(probeSlice.map(async (it) => {
         const dom = normalizeDomainToken(it.domain);
         if (!dom || dom.includes('/')) {
@@ -534,6 +622,15 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
         if (httpCode >= 300 && httpCode < 400 && redirectLoc) {
             const redM = redirectLoc.toLowerCase().match(/^https?:\/\/([^/:?#]+)/);
             const redHost = redM ? redM[1] : '';
+            if (/\.apk($|[/?#])/i.test(redirectLoc)) {
+                proofPoints.push(`Direct .APK Redirect Payload -> ${redirectLoc}`);
+                it.evidence_bucket = 'CONFIRMED';
+                it.vector_type = 'ROGUE_APK';
+                it.confidence_score = 0.94;
+                it.proof_points = proofPoints;
+                it.proof_summary = `Rogue APK Redirect (${httpCode} -> .apk)`;
+                return;
+            }
             if (redHost && isOfficialBrandAsset(redHost, slugs, customWhitelist)) {
                 it.evidence_bucket = 'OFFICIAL_INFRA';
                 it.proof_summary = `Redirects cleanly (HTTP ${httpCode}) to official domain (${redHost})`;
@@ -548,7 +645,7 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
         }
 
         const lowerText = `${pageTitle} ${bodySnippet}`.toLowerCase();
-        const isParkedHtml = /domain is for sale|buy this domain|hugedomains|afternic|sedo domain|dan\.com|parkingcrew|domain parked|parked free|courtesy of godaddy/i.test(lowerText);
+        const isParkedHtml = PARKED_HTML_REGEX.test(lowerText);
         if ((isBrokerParkedNs || (httpCode >= 200 && httpCode < 300 && isParkedHtml)) && !hasActiveMail) {
             it.evidence_bucket = 'REVIEW';
             it.confidence_score = 0.52;
@@ -558,10 +655,19 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
             return;
         }
 
+        if (isPaaSDefaultNotFound(dom, httpCode, pageTitle, bodySnippet) && !hasActiveMail) {
+            it.evidence_bucket = 'REVIEW';
+            it.confidence_score = 0.45;
+            proofPoints.push('Free-Hosting Platform Default 404 / Unclaimed Subdomain');
+            it.proof_points = proofPoints;
+            it.proof_summary = 'PaaS Platform 404 · Unclaimed / No Active Content';
+            return;
+        }
+
         const hasBrandMention = slugs.some(s => s && s.length >= 2 && lowerText.includes(s.toLowerCase()));
-        const hasIndiaLure = /\b(loan|instant loan|personal loan|kyc|yono|credit card|apply now|disbursal|otp|aadhaar|pan card|download apk|netbanking|verify account|rbi|nbfc|cibil|ifsc)\b/i.test(lowerText);
-        const hasForeignLender = /student loan refinance|federal student|social security number|\bfdic\b|401k/i.test(lowerText);
-        const hasSensitiveForm = /<input[^>]+type=["']?(password|tel)|enter otp|aadhaar|pan number/i.test(lowerText);
+        const hasIndiaLure = LURE_REGEX.test(lowerText);
+        const hasForeignLender = FOREIGN_LENDER_REGEX.test(lowerText);
+        const hasSensitiveForm = SENSITIVE_FORM_REGEX.test(lowerText);
 
         if (httpCode >= 200 && httpCode < 300 && (hasBrandMention || hasIndiaLure || hasSensitiveForm) && !hasForeignLender) {
             if (pageTitle) proofPoints.push(`Live Title: "${pageTitle}"`);
@@ -573,6 +679,25 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
             it.proof_points = proofPoints;
             it.proof_summary = pageTitle ? `Live Page Proof ("${pageTitle}")` : 'Live Brand & Lure Text Detected';
             return;
+        }
+
+        // Dual Desktop + Mobile UA Cloaking & Hidden APK Path Check (/app.apk, /download)
+        if (!hasForeignLender && (httpCode === 0 || httpCode === 403 || httpCode === 404 || httpCode === 503 || (httpCode >= 200 && httpCode < 300))) {
+            const cloakRes = await probeMobileAndApkCloaking(dom, slugs);
+            if (cloakRes.detected) {
+                proofPoints.push(cloakRes.detail);
+                if (cloakRes.pageTitle) proofPoints.push(`Mobile Title: "${cloakRes.pageTitle}"`);
+                it.evidence_bucket = 'CONFIRMED';
+                if (cloakRes.kind === 'HIDDEN_APK' || cloakRes.kind === 'MOBILE_APK_CLOAK') {
+                    it.vector_type = 'ROGUE_APK';
+                    it.confidence_score = 0.94;
+                } else {
+                    it.confidence_score = 0.93;
+                }
+                it.proof_points = proofPoints;
+                it.proof_summary = cloakRes.detail;
+                return;
+            }
         }
 
         if (hasActiveMail) {
@@ -754,6 +879,7 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
                 channels: {
                     local_feed: { status: 'SKIPPED', count: 0, detail: 'Invalid brand query' },
                     google_doh: { status: 'SKIPPED', checked: 0, succeeded: 0, failed: 0, hits: 0 },
+                    paas_hosting: { status: 'SKIPPED', checked: 0, succeeded: 0, failed: 0, live_hits: 0 },
                     ssl_ct_logs: { status: 'SKIPPED', entries_scanned: 0, active_hits: 0 }
                 },
                 warning_message: 'Invalid brand identifier provided.'
@@ -777,6 +903,7 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
     const health = {
         local_feed: { status: 'OK', count: 0, detail: 'Checked local threat feed' },
         google_doh: { status: 'OK', checked: 0, succeeded: 0, failed: 0, hits: 0, detail: '' },
+        paas_hosting: { status: 'OK', checked: 0, succeeded: 0, failed: 0, live_hits: 0, detail: '' },
         ssl_ct_logs: { status: 'OK', entries_scanned: 0, active_hits: 0, detail: '' }
     };
 
@@ -880,6 +1007,57 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
     } else {
         health.google_doh.status = 'OK';
         health.google_doh.detail = `All ${health.google_doh.checked} BFSI patterns checked live`;
+    }
+
+    // 2b. Live Free-Hosting / PaaS Subdomain HTTP Recon (Vercel, Netlify, Cloudflare Pages, Firebase, GitHub Pages)
+    const paasCandidates = buildPaaSSubdomainCandidates(primarySlug)
+        .filter(d => !seenDomains.has(d) && !isOfficialBrandAsset(d, candidateSlugs, activeWhitelist));
+    health.paas_hosting.checked = paasCandidates.length;
+
+    await Promise.all(paasCandidates.map(async (domain) => {
+        const probe = await passiveHttpInspect(domain, { timeoutMs: 2200 });
+        if (!probe.ok) {
+            health.paas_hosting.failed += 1;
+            return;
+        }
+        health.paas_hosting.succeeded += 1;
+        if (isPaaSDefaultNotFound(domain, probe.httpCode, probe.pageTitle, probe.bodySnippet)) {
+            return;
+        }
+        const isLiveWeb = (probe.httpCode >= 200 && probe.httpCode < 300) || (probe.httpCode >= 300 && probe.httpCode < 400 && Boolean(probe.redirectLoc));
+        if (isLiveWeb) {
+            seenDomains.add(domain);
+            health.paas_hosting.live_hits += 1;
+            const isApk = domain.includes('-app') || /\.apk\b/i.test(probe.redirectLoc || '') || /\.apk\b/i.test(probe.bodySnippet || '');
+            const vectorType = isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN';
+            results.push({
+                id: results.length + 1,
+                domain,
+                bank_brand: primarySlug,
+                vector_type: vectorType,
+                detection_date: now.toISOString(),
+                status: 'detected',
+                confidence_score: 0.85,
+                visual_match: 0,
+                behavioral_risk: isApk ? 'Live Free-Hosting PaaS App / APK Host' : 'Live Free-Hosting PaaS Subdomain',
+                ip_address: 'PaaS Edge (HTTP Live)',
+                hosting_provider: 'Free-Hosting PaaS Infrastructure',
+                alert_sent: 1,
+                takedown_requested: 0,
+                source: 'Free-Hosting / PaaS Live HTTP Recon'
+            });
+        }
+    }));
+
+    if (health.paas_hosting.checked > 0 && health.paas_hosting.succeeded === 0) {
+        health.paas_hosting.status = 'FAILED';
+        health.paas_hosting.detail = `Free-hosting PaaS probes unreachable (0/${health.paas_hosting.checked} completed)`;
+    } else if (health.paas_hosting.failed > 0) {
+        health.paas_hosting.status = 'PARTIAL';
+        health.paas_hosting.detail = `${health.paas_hosting.succeeded}/${health.paas_hosting.checked} PaaS subdomains checked (${health.paas_hosting.failed} timed out)`;
+    } else {
+        health.paas_hosting.status = 'OK';
+        health.paas_hosting.detail = `All ${health.paas_hosting.checked} free-hosting PaaS targets checked live`;
     }
 
     // 3. Full Certificate Transparency Log Search (Smart Specific Queries + Fallback Retry)
@@ -988,6 +1166,7 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
     const warnings = [];
     if (health.local_feed.status !== 'OK') warnings.push(health.local_feed.detail);
     if (health.google_doh.status !== 'OK') warnings.push(health.google_doh.detail);
+    if (health.paas_hosting.status !== 'OK') warnings.push(health.paas_hosting.detail);
     if (health.ssl_ct_logs.status !== 'OK') warnings.push(health.ssl_ct_logs.detail);
 
     const scan_health = {
