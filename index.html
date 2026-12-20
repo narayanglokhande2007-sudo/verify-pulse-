@@ -4748,8 +4748,9 @@
                                 <circle cx="50" cy="50" r="46" fill="url(#vpHexGridPattern)" mask="url(#vpHexMeshMask)" opacity="0.72"/>
                                 <circle cx="50" cy="50" r="39.5" fill="none" stroke="rgba(15, 23, 42, 0.09)" stroke-width="0.35" stroke-dasharray="1.2 2.4"/>
                                 <circle cx="50" cy="50" r="46.5" fill="none" stroke="rgba(15, 23, 42, 0.07)" stroke-width="0.3" stroke-dasharray="0.8 3.2"/>
-                                <!-- Faint Defensive Force-Field Perimeter Ring Around Shield Contour -->
-                                <path d="M 49.9 21.4 L 72.1 29.3 L 72.1 40.4 C 72.1 55.4 62.3 68.3 49.9 76.6 C 37.5 68.3 27.7 55.4 27.7 40.4 L 27.7 29.3 Z" fill="none" stroke="rgba(14, 165, 233, 0.22)" stroke-width="0.5" stroke-dasharray="2.2 1.6"/>
+                                <!-- Thin Luminous Force-Field Boundary Hugging Outer Shield Contour -->
+                                <path d="M 49.9 21.4 L 72.1 29.3 L 72.1 40.4 C 72.1 55.4 62.3 68.3 49.9 76.6 C 37.5 68.3 27.7 55.4 27.7 40.4 L 27.7 29.3 Z" fill="none" stroke="rgba(14, 165, 233, 0.16)" stroke-width="1.05" stroke-linejoin="round"/>
+                                <path d="M 49.9 21.4 L 72.1 29.3 L 72.1 40.4 C 72.1 55.4 62.3 68.3 49.9 76.6 C 37.5 68.3 27.7 55.4 27.7 40.4 L 27.7 29.3 Z" fill="none" stroke="rgba(56, 189, 248, 0.36)" stroke-width="0.42" stroke-linejoin="round"/>
                             </svg>
                             <div class="vp-front-shield-core" id="vpHeroShieldCore">
                                 <img src="shield_logo_dark.png" alt="VerifyPulse Emblem" class="vp-front-clear-logo">
@@ -10963,30 +10964,35 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 };
             }
 
-            const THREAT_COUNT = 26;
+            const THREAT_COUNT = 28;
             const KIND_STREAK = 0;
             const KIND_NODE = 1;
             const KIND_SHARD = 2;
 
             function spawnThreat(staggerProgress) {
                 const angle = Math.random() * Math.PI * 2;
-                const skew = (Math.random() - 0.5) * 0.10;
+                const skew = (Math.random() - 0.5) * 0.08;
                 const hit = getPerimeterHit(angle);
-                const startR = 47.0 + Math.random() * 3.8;
+                const startR = 46.5 + Math.random() * 3.5;
                 const travelDist = Math.max(8, startR - hit.r);
                 const progress = typeof staggerProgress === 'number' ? staggerProgress : 0;
+                const paletteRoll = Math.random();
+                const tone = paletteRoll < 0.45 ? 'crimson' : (paletteRoll < 0.80 ? 'magenta' : 'deep');
                 return {
                     angle,
                     skew,
                     hit,
                     startR,
                     r: startR - travelDist * progress,
-                    speed: 14.5 + Math.random() * 14.5,
+                    speed: 17.5 + Math.random() * 15.5,
                     kind: Math.floor(Math.random() * 3),
-                    len: 3.4 + Math.random() * 3.8,
-                    opacity: 0.52 + Math.random() * 0.42,
-                    tone: Math.random() > 0.35 ? 'crimson' : 'amber',
-                    glitchSeed: Math.random() * Math.PI * 2
+                    len: 3.0 + Math.random() * 3.4,
+                    opacity: 0.58 + Math.random() * 0.36,
+                    tone,
+                    glitchSeed: Math.random() * Math.PI * 2,
+                    state: 'approach',
+                    resistStart: 0,
+                    resistDuration: 68 + Math.random() * 32
                 };
             }
 
@@ -11025,7 +11031,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 window.addEventListener('resize', syncCanvasSize, { passive: true });
             }
 
-            function emitImpact(threat, nowMs) {
+            function emitCounterStrikeAndNeutralize(threat, nowMs) {
                 const h = threat.hit;
                 impacts.push({
                     x: h.x,
@@ -11034,36 +11040,36 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     ny: h.ny,
                     angle: threat.angle,
                     born: nowMs,
-                    life: 360
+                    life: 340
                 });
                 circuitPulses.push({
                     x: h.x,
                     y: h.y,
                     born: nowMs,
-                    life: 440
+                    life: 420
                 });
                 const tangX = -h.ny;
                 const tangY = h.nx;
-                const pCount = 6;
+                const pCount = 7;
                 for (let p = 0; p < pCount; p++) {
-                    const dir = (p % 2 === 0 ? 1 : -1) * (0.4 + Math.random() * 0.9);
-                    const outBias = Math.random() * 0.35;
-                    const spd = 7 + Math.random() * 11;
+                    const dir = (p % 2 === 0 ? 1 : -1) * (0.45 + Math.random() * 0.95);
+                    const outBias = 0.08 + Math.random() * 0.42;
+                    const spd = 8 + Math.random() * 12;
+                    const emberType = p % 3;
                     dissolveParticles.push({
-                        x: h.x,
-                        y: h.y,
+                        x: h.x + h.nx * 0.35,
+                        y: h.y + h.ny * 0.35,
                         vx: (tangX * dir + h.nx * outBias) * spd,
                         vy: (tangY * dir + h.ny * outBias) * spd,
-                        size: 0.75 + Math.random() * 0.9,
+                        size: 0.52 + Math.random() * 0.58,
                         born: nowMs,
-                        life: 210 + Math.random() * 130,
-                        isCyan: p % 3 === 0
+                        life: 190 + Math.random() * 130,
+                        colorMode: emberType
                     });
                 }
-                // Cap arrays for steady memory
-                if (impacts.length > 36) impacts.splice(0, impacts.length - 36);
-                if (circuitPulses.length > 16) circuitPulses.splice(0, circuitPulses.length - 16);
-                if (dissolveParticles.length > 160) dissolveParticles.splice(0, dissolveParticles.length - 160);
+                if (impacts.length > 40) impacts.splice(0, impacts.length - 40);
+                if (circuitPulses.length > 18) circuitPulses.splice(0, circuitPulses.length - 18);
+                if (dissolveParticles.length > 200) dissolveParticles.splice(0, dissolveParticles.length - 200);
             }
 
             function traceShieldClip(scale) {
@@ -11077,8 +11083,25 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 ctx.closePath();
             }
 
+            function drawSubtleContourPulse(maxIntensity) {
+                if (maxIntensity <= 0.02) return;
+                ctx.save();
+                ctx.strokeStyle = `rgba(56, 189, 248, ${(0.22 * maxIntensity).toFixed(3)})`;
+                ctx.lineWidth = 0.55;
+                ctx.lineJoin = 'round';
+                traceShieldClip(1.0);
+                ctx.stroke();
+                ctx.restore();
+            }
+
             let lastTs = performance.now();
             let rafId = null;
+
+            function getThreatRgb(tone) {
+                if (tone === 'magenta') return '225, 29, 72'; // #E11D48
+                if (tone === 'deep') return '153, 27, 27';    // #991B1B
+                return '220, 38, 38';                         // #DC2626
+            }
 
             function renderFrame(nowMs) {
                 const dt = Math.min(0.05, Math.max(0.004, (nowMs - lastTs) / 1000));
@@ -11088,82 +11111,130 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 ctx.setTransform(dpr * s, 0, 0, dpr * s, 0, 0);
                 ctx.clearRect(0, 0, 100, 100);
 
+                let activeResistCount = 0;
                 let activeRecentImpacts = 0;
 
-                // 1. Update & Draw 360-degree Cyber Threat Swarm (abstract data streaks, corrupted nodes, sharp shards)
+                // Subtle idle-to-active contour edge glow across the barrier
+                let globalPulseStrength = 0;
+                for (const im of impacts) {
+                    const a = (nowMs - im.born) / im.life;
+                    if (a < 1) globalPulseStrength = Math.max(globalPulseStrength, 1 - a);
+                }
+                drawSubtleContourPulse(globalPulseStrength);
+
+                // 1. APPROACH & 2. RESISTANCE / PHYSICAL BLOCK ON BARRIER
                 for (let i = 0; i < threats.length; i++) {
                     const th = threats[i];
-                    th.r -= th.speed * dt;
-                    if (th.r <= th.hit.r + 0.35) {
-                        emitImpact(th, nowMs);
-                        threats[i] = spawnThreat(0);
-                        continue;
+                    const rgb = getThreatRgb(th.tone);
+
+                    if (th.state === 'approach') {
+                        th.r -= th.speed * dt;
+                        if (th.r <= th.hit.r + 0.35) {
+                            th.r = th.hit.r + 0.35;
+                            th.state = 'resist';
+                            th.resistStart = nowMs;
+                        } else {
+                            const theta = th.angle + th.skew * ((th.r - th.hit.r) / 24);
+                            const cos = Math.cos(theta);
+                            const sin = Math.sin(theta);
+                            const hx = CX + cos * th.r;
+                            const hy = CY + sin * th.r;
+                            const fadeEdge = Math.min(1, (th.startR - th.r) / 4.8);
+                            const alpha = th.opacity * fadeEdge;
+                            const headColor = `rgba(${rgb}, ${alpha})`;
+                            const tailColor = `rgba(${rgb}, 0)`;
+
+                            if (th.kind === KIND_STREAK) {
+                                const tx = hx + cos * th.len;
+                                const ty = hy + sin * th.len;
+                                const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+                                grad.addColorStop(0, tailColor);
+                                grad.addColorStop(1, headColor);
+                                ctx.strokeStyle = grad;
+                                ctx.lineWidth = 0.62;
+                                ctx.beginPath();
+                                ctx.moveTo(tx, ty);
+                                ctx.lineTo(hx, hy);
+                                ctx.stroke();
+
+                                // Sharp dark-crimson vector tip
+                                ctx.fillStyle = `rgba(69, 10, 10, ${alpha})`;
+                                ctx.fillRect(hx - 0.35, hy - 0.35, 0.7, 0.7);
+                            } else if (th.kind === KIND_NODE) {
+                                const jitter = Math.sin(nowMs * 0.03 + th.glitchSeed) * 0.45;
+                                const tx = hx + cos * (th.len * 0.55);
+                                const ty = hy + sin * (th.len * 0.55);
+                                ctx.strokeStyle = `rgba(${rgb}, ${alpha * 0.48})`;
+                                ctx.lineWidth = 0.32;
+                                ctx.beginPath();
+                                ctx.moveTo(tx, ty);
+                                ctx.lineTo(hx, hy);
+                                ctx.stroke();
+
+                                // Corrupted data node: crimson frame + dark core + telemetry bar
+                                ctx.fillStyle = headColor;
+                                ctx.fillRect(hx - 0.58, hy - 0.58, 1.16, 1.16);
+                                ctx.fillStyle = `rgba(69, 10, 10, ${alpha})`;
+                                ctx.fillRect(hx - 0.25, hy - 0.25, 0.5, 0.5);
+                                ctx.fillStyle = `rgba(225, 29, 72, ${alpha * 0.85})`;
+                                ctx.fillRect(hx + cos * 1.1 + jitter - 0.55, hy + sin * 1.1 - 0.16, 1.1, 0.32);
+                            } else {
+                                // Razor-thin angular geometric shard
+                                const bx = hx + cos * (th.len * 0.82);
+                                const by = hy + sin * (th.len * 0.82);
+                                const px = -sin * 0.56;
+                                const py = cos * 0.56;
+                                ctx.fillStyle = headColor;
+                                ctx.beginPath();
+                                ctx.moveTo(hx, hy);
+                                ctx.lineTo(bx + px, by + py);
+                                ctx.lineTo(hx + cos * (th.len * 0.38), hy + sin * (th.len * 0.38));
+                                ctx.lineTo(bx - px, by - py);
+                                ctx.closePath();
+                                ctx.fill();
+                            }
+                            continue;
+                        }
                     }
-                    const theta = th.angle + th.skew * ((th.r - th.hit.r) / 24);
-                    const cos = Math.cos(theta);
-                    const sin = Math.sin(theta);
-                    const hx = CX + cos * th.r;
-                    const hy = CY + sin * th.r;
-                    const fadeEdge = Math.min(1, (th.startR - th.r) / 5.5);
-                    const alpha = th.opacity * fadeEdge;
-                    const headColor = th.tone === 'crimson' ? `rgba(220, 38, 38, ${alpha})` : `rgba(234, 88, 12, ${alpha})`;
-                    const tailColor = th.tone === 'crimson' ? 'rgba(239, 68, 68, 0)' : 'rgba(249, 115, 22, 0)';
 
-                    if (th.kind === KIND_STREAK) {
-                        const tx = hx + cos * th.len;
-                        const ty = hy + sin * th.len;
-                        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
-                        grad.addColorStop(0, tailColor);
-                        grad.addColorStop(1, headColor);
-                        ctx.strokeStyle = grad;
-                        ctx.lineWidth = 0.72;
+                    // Phase 2: RESISTANCE / BLOCK — Threat visibly locks & compresses flat against barrier face
+                    if (th.state === 'resist') {
+                        activeResistCount++;
+                        const elapsed = nowMs - th.resistStart;
+                        const comp = Math.min(1, elapsed / th.resistDuration);
+                        if (comp >= 1) {
+                            emitCounterStrikeAndNeutralize(th, nowMs);
+                            threats[i] = spawnThreat(0);
+                            continue;
+                        }
+                        const h = th.hit;
+                        const tangX = -h.ny;
+                        const tangY = h.nx;
+                        const spread = 1.0 + comp * 2.2;
+                        const depth = Math.max(0.28, (1 - comp * 0.78) * 1.5);
+                        const bx = h.x + h.nx * 0.45;
+                        const by = h.y + h.ny * 0.45;
+
+                        // Luminous barrier resistance line pressing back right on the shield edge
+                        ctx.strokeStyle = `rgba(224, 242, 254, ${(0.95 - comp * 0.25).toFixed(3)})`;
+                        ctx.lineWidth = 0.75;
                         ctx.beginPath();
-                        ctx.moveTo(tx, ty);
-                        ctx.lineTo(hx, hy);
+                        ctx.moveTo(h.x - tangX * (spread + 0.9), h.y - tangY * (spread + 0.9));
+                        ctx.lineTo(h.x + tangX * (spread + 0.9), h.y + tangY * (spread + 0.9));
                         ctx.stroke();
 
-                        // Subtle orthogonal telemetry tick
-                        const px = -sin * 0.65;
-                        const py = cos * 0.65;
-                        ctx.strokeStyle = `rgba(254, 202, 202, ${alpha * 0.9})`;
-                        ctx.lineWidth = 0.42;
+                        // Compressed crimson packet flattened outside the force-field wall
+                        ctx.fillStyle = `rgba(${rgb}, ${(0.92 - comp * 0.2).toFixed(3)})`;
                         ctx.beginPath();
-                        ctx.moveTo(hx - px, hy - py);
-                        ctx.lineTo(hx + px, hy + py);
-                        ctx.stroke();
-                    } else if (th.kind === KIND_NODE) {
-                        const jitter = Math.sin(nowMs * 0.025 + th.glitchSeed) * 0.55;
-                        const tx = hx + cos * (th.len * 0.65);
-                        const ty = hy + sin * (th.len * 0.65);
-                        ctx.strokeStyle = `rgba(239, 68, 68, ${alpha * 0.55})`;
-                        ctx.lineWidth = 0.35;
-                        ctx.beginPath();
-                        ctx.moveTo(tx, ty);
-                        ctx.lineTo(hx, hy);
-                        ctx.stroke();
-
-                        ctx.fillStyle = headColor;
-                        ctx.fillRect(hx - 0.65, hy - 0.65, 1.3, 1.3);
-                        ctx.fillStyle = `rgba(251, 146, 60, ${alpha * 0.85})`;
-                        ctx.fillRect(hx + cos * 1.1 + jitter - 0.6, hy + sin * 1.1 - 0.22, 1.2, 0.44);
-                    } else {
-                        // Sharp inward vector probe shard
-                        const bx = hx + cos * (th.len * 0.85);
-                        const by = hy + sin * (th.len * 0.85);
-                        const px = -sin * 0.7;
-                        const py = cos * 0.7;
-                        ctx.fillStyle = headColor;
-                        ctx.beginPath();
-                        ctx.moveTo(hx, hy);
-                        ctx.lineTo(bx + px, by + py);
-                        ctx.lineTo(hx + cos * (th.len * 0.45), hy + sin * (th.len * 0.45));
-                        ctx.lineTo(bx - px, by - py);
+                        ctx.moveTo(bx - tangX * spread, by - tangY * spread);
+                        ctx.lineTo(bx + h.nx * depth, by + h.ny * depth);
+                        ctx.lineTo(bx + tangX * spread, by + tangY * spread);
                         ctx.closePath();
                         ctx.fill();
                     }
                 }
 
-                // 2. Internal Shield Circuit Illumination Outward From Active Hit Sectors
+                // 3a. COUNTER-STRIKE: Directional Shield Circuit Surge Outward From Contact Points
                 if (circuitPulses.length > 0) {
                     ctx.save();
                     traceShieldClip(0.96);
@@ -11175,34 +11246,50 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                             circuitPulses.splice(i, 1);
                             continue;
                         }
-                        const fade = (1 - age) * (1 - age);
-                        const spreadR = 4 + age * 28;
-                        const rg = ctx.createRadialGradient(cp.x, cp.y, 0.5, cp.x, cp.y, spreadR);
-                        rg.addColorStop(0, `rgba(56, 189, 248, ${0.42 * fade})`);
-                        rg.addColorStop(0.55, `rgba(14, 165, 233, ${0.18 * fade})`);
+                        const expoFade = Math.pow(1 - age, 2.1);
+                        const spreadR = 2 + (1 - Math.pow(1 - age, 3)) * 32;
+                        const rg = ctx.createRadialGradient(cp.x, cp.y, 0.2, cp.x, cp.y, spreadR);
+                        rg.addColorStop(0, `rgba(224, 242, 254, ${0.46 * expoFade})`);
+                        rg.addColorStop(0.35, `rgba(56, 189, 248, ${0.32 * expoFade})`);
                         rg.addColorStop(1, 'rgba(14, 165, 233, 0)');
                         ctx.fillStyle = rg;
                         ctx.fillRect(0, 0, 100, 100);
                     }
-                    // Highlight internal circuit traces scaled by strongest active pulse
-                    let maxPulse = 0;
-                    for (const cp of circuitPulses) {
-                        const age = (nowMs - cp.born) / cp.life;
-                        if (age < 1) maxPulse = Math.max(maxPulse, Math.sin((1 - age) * Math.PI * 0.85));
-                    }
-                    if (maxPulse > 0.05) {
-                        ctx.strokeStyle = `rgba(56, 189, 248, ${0.62 * maxPulse})`;
-                        ctx.lineWidth = 0.68;
-                        ctx.lineCap = 'round';
-                        ctx.lineJoin = 'round';
-                        for (const path of CIRCUIT_PATHS) {
+
+                    // Illuminate circuit paths scaled by distance from each active impact pulse
+                    ctx.lineWidth = 0.65;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    for (const path of CIRCUIT_PATHS) {
+                        const mid = path[Math.floor(path.length / 2)];
+                        let pathEnergy = 0;
+                        for (const cp of circuitPulses) {
+                            const age = (nowMs - cp.born) / cp.life;
+                            if (age >= 1) continue;
+                            const dist = Math.hypot(mid[0] - cp.x, mid[1] - cp.y);
+                            const waveFront = age * 44;
+                            const proximity = Math.exp(-Math.pow((dist - waveFront) / 14, 2));
+                            pathEnergy = Math.max(pathEnergy, proximity * (1 - age));
+                        }
+                        if (pathEnergy > 0.04) {
+                            ctx.strokeStyle = `rgba(56, 189, 248, ${(0.88 * pathEnergy).toFixed(3)})`;
                             ctx.beginPath();
                             path.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
                             ctx.stroke();
                         }
-                        ctx.strokeStyle = `rgba(186, 230, 253, ${0.85 * maxPulse})`;
-                        ctx.lineWidth = 0.55;
-                        for (const node of CIRCUIT_NODES) {
+                    }
+                    for (const node of CIRCUIT_NODES) {
+                        let nodeEnergy = 0;
+                        for (const cp of circuitPulses) {
+                            const age = (nowMs - cp.born) / cp.life;
+                            if (age >= 1) continue;
+                            const dist = Math.hypot(node[0] - cp.x, node[1] - cp.y);
+                            const waveFront = age * 44;
+                            nodeEnergy = Math.max(nodeEnergy, Math.exp(-Math.pow((dist - waveFront) / 14, 2)) * (1 - age));
+                        }
+                        if (nodeEnergy > 0.05) {
+                            ctx.strokeStyle = `rgba(224, 242, 254, ${(0.95 * nodeEnergy).toFixed(3)})`;
+                            ctx.lineWidth = 0.55;
                             ctx.beginPath();
                             ctx.arc(node[0], node[1], 1.15, 0, Math.PI * 2);
                             ctx.stroke();
@@ -11211,7 +11298,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     ctx.restore();
                 }
 
-                // 3. Localized Perimeter Impact Arcs / Hex Ripples Along Shield Contour
+                // 3b. COUNTER-STRIKE: Crisp Cyan-White Hex/Arc Shockwave at Impact Contact
                 for (let i = impacts.length - 1; i >= 0; i--) {
                     const im = impacts[i];
                     const age = (nowMs - im.born) / im.life;
@@ -11220,46 +11307,46 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                         continue;
                     }
                     if (age < 0.25) activeRecentImpacts++;
-                    const fade = Math.pow(1 - age, 1.6);
+                    const easeOut = 1 - Math.pow(1 - age, 3);
+                    const fade = Math.pow(1 - age, 1.9);
                     const tangX = -im.ny;
                     const tangY = im.nx;
-                    const span = 2.0 + age * 5.8;
+                    const span = 1.6 + easeOut * 5.2;
 
-                    // Tangent energy arc along shield wall
-                    ctx.strokeStyle = `rgba(56, 189, 248, ${0.95 * fade})`;
-                    ctx.lineWidth = 0.95 * fade + 0.25;
+                    // Crisp high-contrast cyan barrier arc hugging contour
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${(0.95 * fade).toFixed(3)})`;
+                    ctx.lineWidth = 0.85 * fade + 0.2;
                     ctx.beginPath();
                     ctx.moveTo(im.x - tangX * span, im.y - tangY * span);
-                    ctx.lineTo(im.x + im.nx * 0.7, im.y + im.ny * 0.7);
+                    ctx.lineTo(im.x + im.nx * 0.45, im.y + im.ny * 0.45);
                     ctx.lineTo(im.x + tangX * span, im.y + tangY * span);
                     ctx.stroke();
 
-                    // Localized expanding semi-hex ripple outward
-                    const outShift = age * 3.4;
-                    const hexR = 1.6 + age * 4.2;
-                    ctx.strokeStyle = `rgba(186, 230, 253, ${0.85 * fade})`;
-                    ctx.lineWidth = 0.48;
+                    // Sharp geometric semi-hex shockwave ripple outward
+                    const outShift = easeOut * 3.6;
+                    const hexR = 1.3 + easeOut * 4.4;
+                    ctx.strokeStyle = `rgba(224, 242, 254, ${(0.9 * fade).toFixed(3)})`;
+                    ctx.lineWidth = 0.42;
                     ctx.beginPath();
                     for (let k = -2; k <= 2; k++) {
                         const a = im.angle + k * 0.34;
-                        const px = im.x + im.nx * outShift + Math.cos(a) * hexR * 0.55;
-                        const py = im.y + im.ny * outShift + Math.sin(a) * hexR * 0.55;
+                        const px = im.x + im.nx * outShift + Math.cos(a) * hexR * 0.52;
+                        const py = im.y + im.ny * outShift + Math.sin(a) * hexR * 0.52;
                         if (k === -2) ctx.moveTo(px, py);
                         else ctx.lineTo(px, py);
                     }
                     ctx.stroke();
 
-                    // Pinpoint core contact flare
-                    if (age < 0.35) {
-                        const coreFade = 1 - age / 0.35;
-                        ctx.fillStyle = `rgba(224, 242, 254, ${coreFade})`;
+                    if (age < 0.28) {
+                        const coreFade = 1 - age / 0.28;
+                        ctx.fillStyle = `rgba(224, 242, 254, ${coreFade.toFixed(3)})`;
                         ctx.beginPath();
-                        ctx.arc(im.x, im.y, 1.05 * coreFade + 0.35, 0, Math.PI * 2);
+                        ctx.arc(im.x, im.y, 0.85 * coreFade + 0.3, 0, Math.PI * 2);
                         ctx.fill();
                     }
                 }
 
-                // 4. Instant Neutralization Dissolve Sparks (Tangential Evaporation - Zero Bounce)
+                // 4. NEUTRALIZE: Fine Cold Digital Dust / Crimson Ash Vaporizing Outward (Zero Orange, Zero Bounce)
                 for (let i = dissolveParticles.length - 1; i >= 0; i--) {
                     const dp = dissolveParticles[i];
                     const age = (nowMs - dp.born) / dp.life;
@@ -11269,21 +11356,21 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     }
                     dp.x += dp.vx * dt;
                     dp.y += dp.vy * dt;
-                    dp.vx *= 0.90;
-                    dp.vy *= 0.90;
-                    const fade = 1 - age;
-                    ctx.fillStyle = dp.isCyan
-                        ? `rgba(56, 189, 248, ${0.9 * fade})`
-                        : `rgba(251, 146, 60, ${0.85 * fade})`;
-                    const sz = dp.size * (1 - age * 0.45);
+                    dp.vx *= 0.87;
+                    dp.vy *= 0.87;
+                    const fade = Math.pow(1 - age, 1.5);
+                    if (dp.colorMode === 0) ctx.fillStyle = `rgba(224, 242, 254, ${(0.95 * fade).toFixed(3)})`; // crisp white
+                    else if (dp.colorMode === 1) ctx.fillStyle = `rgba(56, 189, 248, ${(0.90 * fade).toFixed(3)})`; // electric cyan
+                    else ctx.fillStyle = `rgba(153, 27, 27, ${(0.75 * fade).toFixed(3)})`; // cold dying crimson ash
+                    const sz = dp.size * (1 - age * 0.55);
                     ctx.fillRect(dp.x - sz * 0.5, dp.y - sz * 0.5, sz, sz);
                 }
 
-                // Ultra-subtle <= 1px defensive stabilizer tremor on heavy impact bursts only (no bounce)
+                // Precision 1px micro-tremor only on simultaneous heavy bursts (strictly clamped <= 1px, crisp defense vault feel)
                 if (shieldCore) {
-                    if (activeRecentImpacts >= 2) {
-                        const jx = ((Math.random() - 0.5) * 1.4).toFixed(2);
-                        const jy = ((Math.random() - 0.5) * 1.4).toFixed(2);
+                    if (activeRecentImpacts + activeResistCount >= 3) {
+                        const jx = (Math.random() > 0.5 ? 1 : -1) * 0.75;
+                        const jy = (Math.random() > 0.5 ? 1 : -1) * 0.75;
                         shieldCore.style.transform = `translate3d(${jx}px, ${jy}px, 0)`;
                     } else if (shieldCore.style.transform) {
                         shieldCore.style.transform = '';
