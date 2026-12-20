@@ -1,52 +1,82 @@
 # VerifyPulse RADAR
 
-> **BFSI Brand Protection, Lookalike Domain Triage, and Forensic Evidence Console for Indian FinTechs, NBFCs, and Banks.**
+**External Brand Protection & Lookalike Threat Intelligence for Indian Banks, NBFCs, and FinTechs.**
 
-[Live Console](https://www.verify-pulse.com/) · [API Documentation](https://www.verify-pulse.com/docs.html) · [Trust Center](https://www.verify-pulse.com/trust.html) · [Risk Management](https://www.verify-pulse.com/risk-management.html) · [Service Status](https://www.verify-pulse.com/status.html) · [Security Policy](SECURITY.md)
+[![VerifyPulse Quality Gate](https://github.com/narayanglokhande2007-sudo/verify-pulse-/actions/workflows/quality-gate.yml/badge.svg)](https://github.com/narayanglokhande2007-sudo/verify-pulse-/actions/workflows/quality-gate.yml)
+[![Daily Indian Scam Fetcher](https://github.com/narayanglokhande2007-sudo/verify-pulse-/actions/workflows/daily_scam_fetch.yml/badge.svg)](https://github.com/narayanglokhande2007-sudo/verify-pulse-/actions/workflows/daily_scam_fetch.yml)
 
-VerifyPulse RADAR helps security teams identify unauthorized lookalike domains and flagged rogue APK indicators targeting Indian BFSI institutions. It focuses on protecting customer trust and institutional brand identity with transparent, evidence-backed triage rather than unverified scores.
-
----
-
-## Implemented Capabilities (Verified in Code)
-
-| Capability | Actual Code Implementation | Source |
-|---|---|---|
-| **On-Demand 4-Channel Recon** | Queries curated local feed (`pipeline/daily-data/india_scams.jsonl`), resolves India BFSI lookalike patterns live via Google DNS-over-HTTPS (`dns.google`), probes high-abuse free-hosting PaaS subdomains (`vercel.app`, `netlify.app`, `pages.dev`, `web.app`, `github.io`), and runs bounded on-demand SSL queries against public `crt.sh`. | [`api/brand_protection_api.js`](api/brand_protection_api.js) |
-| **5-Gate Zero-False-Positive Firewall** | Separates verified threats (`CONFIRMED`) from ambiguous or unrelated domains (`REVIEW`) and owned assets (`OFFICIAL_INFRA`): audits `3xx` external redirects (`naviloan.com -> earnest.com`), quarantines parked domain brokers & unclaimed PaaS 404s, ignores RFC 7505 Null-MX (`0 .`) and hard-fail `v=spf1 -all`, flags active unauthorized `MX + SPF` setups, and runs dual Desktop + Android Mobile UA & hidden `/app.apk` / `/download` checks. | [`api/brand_protection_api.js`](api/brand_protection_api.js) |
-| **State-Change Watchdog** | Stores per-domain DNS/IP/MX/bucket baselines (`vp:watchdog:<brand>` in Upstash KV/Redis or local snapshot JSON) and surfaces `state_change_alert` diffs when infrastructure changes between scans. | [`api/brand_protection_api.js`](api/brand_protection_api.js) |
-| **Takedown Draft Generator** | Maps nameservers to hosting abuse contacts (`abuse@cloudflare.com`, `abuse@godaddy.com`, `abuse@hostinger.com`, `abuse@nixi.in`, etc.) and generates RFC 2142 & IT Act Sec 66D notice drafts with SHA-256 evidence digests for **manual filing** by the enterprise team. | [`lib/takedown_generator.js`](lib/takedown_generator.js) |
-| **Hybrid Visual Verification** | Authenticated `POST /api/brand-protection/visual-inspect` inspects HTTP/redirect/title state and captures live JPEG screenshots via Browserless (`BROWSERLESS_API_TOKEN`) on non-CAPTCHA hosts, plus local Edge capture in staging. Respects `"Verify you are human"` / CAPTCHA gates without bypass and includes **Safe Human Review** (`POST /api/brand-protection/manual-evidence`) to attach analyst-verified screenshots (`<= 450 KB` PNG/JPEG/WebP, SVG/HTML blocked). | [`api/brand_protection_api.js`](api/brand_protection_api.js) |
-| **Access Controls & Officer Queue** | SHA-256 VerifyPulse Authority Keys, single-tenant `VERIFY-LOCK` enforcement, SSRF private-IP rejection, rate limiting, and corporate-email MX verification with persistent Upstash KV queuing and Telegram/Resend alerts. | [`lib/security_controls.js`](lib/security_controls.js) |
+[Live Console](https://www.verify-pulse.com/) · [Pilot Onboarding](https://www.verify-pulse.com/pilot.html) · [API Documentation](https://www.verify-pulse.com/docs.html) · [Trust Center](https://www.verify-pulse.com/trust.html) · [Risk Management](https://www.verify-pulse.com/risk-management.html) · [Service Status](https://www.verify-pulse.com/status.html) · [Security Policy](SECURITY.md)
 
 ---
 
-## Explicit Operational Boundaries (What VerifyPulse Does Not Claim)
+## Protecting Customer Trust and Institutional Brand Identity
 
-- **On-Demand, Not 24/7 Streaming:** Lookalike discovery and `crt.sh` Certificate Transparency queries execute on demand (or via scheduled endpoint triggers when configured), not via continuous global CT firehose streams or live Telegram scrapers.
-- **Third-Party Upstream Dependency:** SSL CT discovery relies on public `crt.sh` availability; timeouts or HTTP errors surface explicitly as `PARTIAL_WARNING` instead of reporting zero findings as clean.
-- **Drafts, Not Automated Regulatory Filing:** Notice drafts reference IT Act Section 66D and CERT-In reporting guidance cleanly for legal/SOC review; takedowns are **not** automatically submitted to CERT-In or registrars without an outbound mail integration or manual dispatch.
-- **Bot & CAPTCHA Compliance:** Visual inspection stops immediately and sets `NEEDS_MANUAL_CHECK` whenever an anti-bot or human-verification challenge is encountered.
+Financial impersonation in India starts outside the bank's core network: fake loan portals, phishing KYC links, free-hosted lookalike pages, and rogue Android `.apk` droppers targeting retail borrowers and account holders.
+
+**VerifyPulse RADAR** gives fraud, SOC, and risk teams a fast, evidence-backed workbench to discover unauthorized lookalike domains, separate real impersonators from unrelated third parties, inspect visual and DNS proof, and prepare legal takedown drafts under officer control.
 
 ---
 
-## Repository Structure
+## How VerifyPulse RADAR Works (4 Clear Steps)
 
-| Path | Contents |
+### 1. Verified Officer Access (`VERIFY-LOCK`)
+Every bank or NBFC perimeter is protected behind corporate identity verification before any brand scan runs:
+- **Corporate Email Shield:** Rejects personal webmail domains and verifies live MX mail records on public DNS before onboarding an officer request.
+- **Authority Key & Tenant Isolation:** Uses SHA-256 hashed Authority Keys (`x-api-key` / session auth) and single-tenant locking so institution whitelists, triage notes, and audit trails stay strictly isolated.
+- **Instant Officer Queue Alerts:** Saves onboarding requests in Upstash KV (`verifypulse-kv`) and alerts the founder console directly via email (`Founder@verify-pulse.com` via Resend) with Telegram fallback.
+
+### 2. 4-Channel On-Demand Threat Discovery
+When an authorised officer scans a financial brand, RADAR queries four live public channels on demand:
+1. **Curated Threat Intelligence Feed:** Matches brand tokens against the daily validated indicator dataset ([`pipeline/daily-data/india_scams.jsonl`](pipeline/daily-data/india_scams.jsonl)).
+2. **Live Indian BFSI DNS Recon:** Resolves high-risk lookalike patterns (`-loan`, `-kyc`, `-app`, `-apk`, `-verify`, `-helpline`, `-customercare`, and homoglyph variants) live via Google DNS-over-HTTPS (`dns.google`) across **58 defined Indian financial patterns** (checking up to 32 unique domain variants per brand query).
+3. **Free-Hosting / PaaS Fraud Recon:** Probes high-abuse free hosting subdomains across **Vercel (`vercel.app`), Netlify (`netlify.app`), Cloudflare Pages (`pages.dev`), Firebase (`web.app`), and GitHub Pages (`github.io`)**, filtering out unclaimed platform 404 pages while catching live impersonation portals.
+4. **SSL Certificate Transparency Lookup:** Queries public `crt.sh` certificate logs and verifies resolving vs dormant hosts in parallel, surfacing transparent `scan_health` channel telemetry (`VERIFIED_COMPLETE` or `PARTIAL_WARNING`).
+
+### 3. 5-Gate Proof Firewall (Separating Confirmed Threats from False Alarms)
+Raw domain matches often catch unrelated overseas companies or parked domains for sale. VerifyPulse runs every live candidate through deterministic forensic gates before assigning a confidence score:
+- **Exact Brand Token Boundary & Whitelist Matching:** Prevents false substring collisions (for example, unrelated crypto or overseas sites) and excludes officer-approved official infrastructure (`OFFICIAL_INFRA`).
+- **Redirect Destination Audit:** Follows HTTP `3xx` redirects to check whether a domain cleanly forwards to the bank's official site, redirects to a legitimate third-party business (`REVIEW`), or pushes directly to an `.apk` payload (`CONFIRMED`).
+- **Domain-Broker & Parking Quarantine:** Detects Afternic, Dan (`eftydns.com`), Sedo, HugeDomains, Bodis, and ParkingCrew listings and keeps unweaponized parked domains cleanly separated from active scams.
+- **Live Page, Mail Routing & Mobile Cloaking Proof:** Confirms high-confidence threats (`>= 90%`) when hard evidence is present:
+  - Active Indian KYC / OTP / PAN / Aadhaar / loan lure forms on live HTML;
+  - Dual **Desktop + Android Mobile User-Agent** cloaking checks plus `HEAD /app.apk` and `/download` endpoint inspection to catch mobile-only `.apk` droppers;
+  - Unauthorized active mail setups (`MX` + permissive `SPF` capable of sending phishing emails, while cleanly ignoring RFC 7505 Null-MX `0 .` and hard-fail `v=spf1 -all`).
+- **State-Change Watchdog:** Tracks DNS `A`, `NS`, `MX`, and bucket shifts across scans (`state_change_alert`) so an officer sees immediately if a dormant or parked lookalike suddenly activates hosting or mail routing.
+
+### 4. Side-by-Side Visual Proof & Takedown Notice Drafts
+- **Cloud Visual Evidence & Safe Analyst Verification:** Authorised officers can capture side-by-side JPEG screenshots of the official brand portal and open suspect pages via cloud browser rendering, inspect final redirect URLs and page titles, and attach analyst-verified PNG/JPEG/WebP screenshots (`<= 450 KB` with SVG/XSS blocking) stored in Upstash KV.
+- **Officer-Controlled Takedown Notice Drafts:** Maps nameservers to registrar and hosting abuse desks (`abuse@cloudflare.com`, `abuse@godaddy.com`, `abuse@hostinger.com`, `abuse@nixi.in`, and related providers) and compiles **IT Act 2000 Section 66D**, **IT Rules 2021 Rule 3(1)(d)**, and **RFC 2142** takedown drafts with WebCrypto SHA-256 evidence digests for legal review and manual dispatch.
+
+---
+
+## Enterprise Governance & Operational Highlights
+
+- **Transparent Scan Telemetry:** Every scan reports exact channel-by-channel health (`local_feed`, `google_doh`, `paas_hosting`, `ssl_ct_logs`) so teams always see complete coverage status alongside findings.
+- **Defense-in-Depth API Guardrails:** Server-side SSRF filtering blocks private, loopback, cloud metadata (`169.254.x.x`), decimal, hex, and IPv6-mapped addresses before outbound inspections run.
+- **Compliance-Respectful Inspection:** Passive DNS/HTTP forensics and visual inspection automatically halt and mark `NEEDS_MANUAL_CHECK` whenever an anti-bot or human-verification wall is present.
+- **B2B Glassmorphism Workbench:** Responsive across desktop (`1440px+`) and mobile (`390px+`) viewports with a 20-point Forensic Dossier modal, State-Change Watchdog badges, whitelist management, and CISO CSV/JSON evidence export.
+
+---
+
+## Architecture & Repository Layout
+
+| Path | Role |
 |---|---|
-| [`index.html`](index.html), [`radar-lab-staging.html`](radar-lab-staging.html) | VerifyPulse RADAR Glassmorphism UI (`VERIFY-LOCK` gateway, split-screen threat workbench, 20-point forensic matrix, Visual Proof & Safe Human Review drawer). |
-| [`api/`](api/) | Vercel serverless handlers (`/api/brand-protection/*` via `api/brand_protection_api.js`, `/api/zeroday.js`, `/api/takedown.js`, `/api/status.js`, `/api/verify.js`). |
-| [`lib/`](lib/) | Core forensic, security, quota, URL matching, and takedown notice modules (`takedown_generator.js`, `url_forensics.js`, `security_controls.js`, `quota_manager.js`). |
-| [`scripts/`](scripts/) | Local Windows staging server (`dev_staging_server.ps1` with headless Edge visual proof capture) and operational helpers. |
-| [`tests/`](tests/) | Regression, security, SSRF, B2B access-control, and v3.0 5-gate firewall verification suites. |
-| [`pipeline/`](pipeline/) | Daily threat-intel scripts and compact hashed reputation index utilities. |
-| [`docs/`](docs/) | Pilot scope, security operations, retention, and API documentation. |
+| [`index.html`](index.html), [`radar-lab-staging.html`](radar-lab-staging.html) | VerifyPulse B2B RADAR UI (`VERIFY-LOCK` gateway, split-screen threat workbench, 7 smart forensic panels, Visual Proof drawer, 20-point dossier). |
+| [`api/`](api/) | Vercel serverless handlers (`brand_protection_api.js`, `zeroday.js`, `takedown.js`, `status.js`, `verify.js`). |
+| [`lib/`](lib/) | Core forensic, security, URL matching, quota, and takedown notice engines (`takedown_generator.js`, `url_forensics.js`, `security_controls.js`, `quota_manager.js`). |
+| [`pipeline/`](pipeline/) | Automated daily threat-intelligence collection, compact sharded reputation index builders, freshness gates, and integrity manifest verification (`self_healing.py`). |
+| [`tests/`](tests/) | Automated security, SSRF, B2B access-control, takedown hardening, and 5-gate zero-false-positive test suites. |
+| [`docs/`](docs/) | Pilot scope, operations, data retention, and API documentation. |
+| [`scripts/`](scripts/) | Local Windows staging runtime (`dev_staging_server.ps1`) and verification utilities. |
+
+For detailed engineering notes, see [CORE_ARCHITECTURE.md](CORE_ARCHITECTURE.md).
 
 ---
 
-## Local Development & Verification
+## Local Verification & Quality Checks
 
-**Requirements:** Node.js 20+ (and Windows PowerShell 5.1 + Microsoft Edge if running the local visual staging server).
+**Requirements:** Node.js 20+ (and Windows PowerShell 5.1 + Microsoft Edge for local Edge screenshot staging).
 
 ```bash
 npm ci --ignore-scripts
@@ -54,11 +84,12 @@ npm audit --omit=dev --audit-level=high
 npm test
 ```
 
-Key B2B RADAR test suites:
-- `npm run test:v3-firewall` — VerifyPulse v3.0 pattern coverage (`58` patterns), redirect/parked/Null-MX exclusion, active mail weaponization, watchdog delta, SVG XSS block, SSRF block, and CAPTCHA guard (`15/15` checks).
-- `npm run test:takedown` — Method enforcement, SSRF loopback/metadata/decimal/hex IP blocking, and valid takedown dossier generation (`13/13` checks).
+Focused B2B security & accuracy suites:
+- `npm run test:v3-firewall` — Covers 58 defined Indian BFSI patterns, PaaS 404/live filtering, redirect/parked/Null-MX accuracy, active `MX + SPF` flagging, Desktop/Mobile UA cloaking, `/app.apk` probing, Watchdog deltas, SSRF blocking, XSS SVG rejection, and CAPTCHA compliance (`18/18` checks).
+- `npm run test:takedown` — Covers HTTP method validation, auth scope checks, loopback/metadata/hex/decimal SSRF rejection, and SHA-256 notice dossier creation (`13/13` checks).
+- `npm run test:enterprise` — Covers Tier 1–3 quotas, syndicate protection, custom rules, and API handler routing.
 
-To run local staging with Edge screenshot capture:
+To launch the local staging server:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\dev_staging_server.ps1 -Port 4173
@@ -66,6 +97,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\dev_staging_serv
 
 ---
 
-## Security & Responsible Disclosure
+## Institutional Pilot & Security Contact
 
-Please do **not** publish vulnerabilities in public issues. See [SECURITY.md](SECURITY.md) and [`/.well-known/security.txt`](https://www.verify-pulse.com/.well-known/security.txt).
+- **Live B2B Console:** [https://www.verify-pulse.com/](https://www.verify-pulse.com/)
+- **Pilot & CISO Enquiries:** `Founder@verify-pulse.com`
+- **Vulnerability Disclosure:** Follow [SECURITY.md](SECURITY.md) and [`/.well-known/security.txt`](https://www.verify-pulse.com/.well-known/security.txt).
