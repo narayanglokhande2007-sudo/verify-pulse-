@@ -4619,6 +4619,7 @@
                         <button type="button" class="vp-front-nav-link is-active" id="navFrontOverview" onclick="switchFrontPageTab('overview')">Overview</button>
                         <button type="button" class="vp-front-nav-link" id="navFrontServices" onclick="switchFrontPageTab('services')">Services</button>
                         <button type="button" class="vp-front-nav-link" id="navFrontPrivacy" onclick="switchFrontPageTab('privacy')">Privacy Policy</button>
+                        <button type="button" class="vp-front-nav-link" id="navFrontEnterprise" onclick="switchFrontPageTab('enterprise')">Enterprise &amp; API</button>
                     </nav>
 
                     <button type="button" class="vp-gw-primary-btn magnetic-btn vp-front-topbar-cta" style="padding: 9px 18px; font-size: 13.5px;" onclick="showGatewayStage(1)">
@@ -4638,7 +4639,7 @@
                             Unauthorized Lookalike &amp; Rogue APK Detection RADAR
                         </p>
                         <p class="vp-gw-intro-copy" style="font-size: 15.5px; line-height: 1.72; max-width: 54ch; margin-bottom: 30px;">
-                            VerifyPulse helps Indian Banks, NBFCs, and FinTech security teams identify unauthorized lookalike domains and rogue Android app hosts targeting their brand. Using live Google DNS-over-HTTPS checks across 25 financial domain patterns, public SSL Certificate Transparency logs (crt.sh), and officer-approved domain whitelists, VerifyPulse isolates outside infrastructure and prepares IT Act Section 66D draft takedown notices with zero automatic emailing.
+                            VerifyPulse helps Indian Banks, NBFCs, and FinTech security teams identify unauthorized lookalike domains and rogue Android app hosts targeting their brand. Using live Google DNS-over-HTTPS checks across 58 Indian BFSI lookalike patterns, free-hosting PaaS checks, public SSL Certificate Transparency logs (crt.sh), and officer-approved whitelists, VerifyPulse isolates outside infrastructure and prepares IT Act Section 66D takedown notice drafts under full officer control.
                         </p>
 
                         <div style="display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 28px;">
@@ -4676,15 +4677,15 @@
                     <div class="vp-front-kicker">B2B SERVICES &amp; ARCHITECTURE</div>
                     <h2 class="vp-front-section-title" id="vpServicesHeading">How VerifyPulse Works for Institutional Security Teams</h2>
                     <p class="vp-front-section-lead">
-                        VerifyPulse is built strictly for B2B Brand Protection across Banks, NBFCs, and FinTechs. Every check runs transparently using verifiable public infrastructure sources — never synthetic guesses or unverified background claims.
+                        VerifyPulse is built strictly for B2B Brand Protection across Banks, NBFCs, and FinTechs. Every check runs live from verifiable public infrastructure sources with clear channel-level evidence and 5-gate zero-false-positive triage.
                     </p>
 
                     <div class="vp-front-editorial-grid">
                         <div class="vp-front-editorial-row">
                             <span class="vp-front-row-num">01</span>
                             <div>
-                                <h3 class="vp-front-row-title">25-Pattern Financial Lookalike DNS Scan</h3>
-                                <p class="vp-front-row-desc">Queries live Google DNS-over-HTTPS (dns.google) across 25 Indian BFSI lookalike domain patterns (-loan, -kyc, -verify, -app, support, care, pay, etc.) to catch actively resolving hosts.</p>
+                                <h3 class="vp-front-row-title">58-Pattern Lookalike DNS &amp; PaaS Recon</h3>
+                                <p class="vp-front-row-desc">Queries live Google DNS-over-HTTPS (dns.google) across 58 Indian BFSI lookalike patterns (-loan, -kyc, -verify, -app, support, care, pay, homoglyphs) plus free-hosting PaaS subdomains across Vercel, Netlify, Pages.dev, Firebase, and GitHub Pages.</p>
                             </div>
                         </div>
 
@@ -4707,8 +4708,8 @@
                         <div class="vp-front-editorial-row">
                             <span class="vp-front-row-num">04</span>
                             <div>
-                                <h3 class="vp-front-row-title">DNS, Mail Rail &amp; Lifecycle Forensics</h3>
-                                <p class="vp-front-row-desc">Inspects live A, NS, MX, and TXT (SPF/DMARC) records, RDAP registration dates where exposed by registries, india_scams.jsonl threat feed matches, and deterministic lexical similarity scores.</p>
+                                <h3 class="vp-front-row-title">5-Gate Forensics, Mobile Cloaking &amp; Watchdog</h3>
+                                <p class="vp-front-row-desc">Inspects live A, NS, MX, and TXT (SPF/DMARC) records, HTTP 3xx redirects, parked-broker quarantine, dual Desktop + Android Mobile UA cloaking &amp; .apk endpoint probes, and tracks DNS/IP state changes across scans.</p>
                             </div>
                         </div>
 
@@ -4716,7 +4717,7 @@
                             <span class="vp-front-row-num">05</span>
                             <div>
                                 <h3 class="vp-front-row-title">RFC 2142 Abuse Routing &amp; Sec 66D Drafts</h3>
-                                <p class="vp-front-row-desc">Maps active nameservers to known registrar and hosting abuse desks, generates WebCrypto SHA-256 sealed draft IT Act 2000 Section 66D notices, and exports CSV/JSON dossiers manually — with zero auto-emailing.</p>
+                                <p class="vp-front-row-desc">Maps active nameservers to registrar and hosting abuse desks, generates WebCrypto SHA-256 sealed draft IT Act 2000 Section 66D notices, and exports CSV/JSON dossiers ready for officer review and controlled legal filing.</p>
                             </div>
                         </div>
 
@@ -4744,15 +4745,15 @@
                                 <span class="vp-front-row-num">STEP 02</span>
                                 <div>
                                     <h3 class="vp-front-row-title">Lock Official Institution Domains</h3>
-                                    <p class="vp-front-row-desc">Your approved domains are stored in your institution whitelist and automatically separated from all external 25-pattern DNS and SSL results.</p>
+                                    <p class="vp-front-row-desc">Your approved domains are stored in your institution whitelist and cleanly separated from external 58-pattern DNS, PaaS, and SSL results.</p>
                                 </div>
                             </div>
 
                             <div class="vp-front-editorial-row">
                                 <span class="vp-front-row-num">STEP 03</span>
                                 <div>
-                                    <h3 class="vp-front-row-title">Run Honest Multi-Channel Recon</h3>
-                                    <p class="vp-front-row-desc">Each live scan checks local feed, 25 Google DoH patterns, and crt.sh. If any upstream channel times out (such as crt.sh), VerifyPulse marks the scan incomplete instead of claiming all-clear.</p>
+                                    <h3 class="vp-front-row-title">Run 4-Channel Multi-Gate Recon</h3>
+                                    <p class="vp-front-row-desc">Each live scan checks curated threat feeds, Indian BFSI DoH patterns, free-hosting PaaS subdomains, and public crt.sh SSL logs — reporting clear per-channel health telemetry on every run.</p>
                                 </div>
                             </div>
 
@@ -4826,6 +4827,65 @@
                     </div>
                 </section>
 
+                <!-- SECTION 4: ENTERPRISE ARCHITECTURE, GOVERNANCE & API SUITE -->
+                <section class="vp-front-section" id="vpFrontEnterpriseSection" aria-labelledby="vpEnterpriseSuiteHeading">
+                    <div class="vp-front-kicker">ENTERPRISE PLATFORM &amp; GOVERNANCE SUITE</div>
+                    <h2 class="vp-front-section-title" id="vpEnterpriseSuiteHeading">Architecture, API Reference &amp; Controlled Pilot Resources</h2>
+                    <p class="vp-front-section-lead">
+                        Explore VerifyPulse technical documentation, institutional data-governance practices, controlled pilot scope, and live public service health from one unified suite.
+                    </p>
+
+                    <div class="vp-front-editorial-grid">
+                        <a href="enterprise.html" class="vp-front-editorial-row" style="text-decoration: none; color: inherit;">
+                            <span class="vp-front-row-num">01</span>
+                            <div>
+                                <h3 class="vp-front-row-title">Enterprise Brand Defense &rarr;</h3>
+                                <p class="vp-front-row-desc">Dedicated B2B RADAR architecture, single-tenant VERIFY-LOCK isolation, 5-gate triage, and institutional retainer onboarding for Banks and NBFCs.</p>
+                            </div>
+                        </a>
+
+                        <a href="pilot.html" class="vp-front-editorial-row" style="text-decoration: none; color: inherit;">
+                            <span class="vp-front-row-num">02</span>
+                            <div>
+                                <h3 class="vp-front-row-title">Controlled Pilot Program &rarr;</h3>
+                                <p class="vp-front-row-desc">Evaluate VerifyPulse on a focused BFSI brand-protection or URL-triage workflow with measurable proof criteria and zero disruption to core systems.</p>
+                            </div>
+                        </a>
+
+                        <a href="docs.html" class="vp-front-editorial-row" style="text-decoration: none; color: inherit;">
+                            <span class="vp-front-row-num">03</span>
+                            <div>
+                                <h3 class="vp-front-row-title">B2B URL-Scan API Reference &rarr;</h3>
+                                <p class="vp-front-row-desc">Authentication headers, /api/v1/scan JSON schema, scoped key handling, correlation IDs, and rate-control headers for engineering teams.</p>
+                            </div>
+                        </a>
+
+                        <a href="trust.html" class="vp-front-editorial-row" style="text-decoration: none; color: inherit;">
+                            <span class="vp-front-row-num">04</span>
+                            <div>
+                                <h3 class="vp-front-row-title">Institutional Trust Center &rarr;</h3>
+                                <p class="vp-front-row-desc">DPDP-aligned data protection practices, structured metadata-only audit events, critical-file integrity baseline, and security disclosure contacts.</p>
+                            </div>
+                        </a>
+
+                        <a href="risk-management.html" class="vp-front-editorial-row" style="text-decoration: none; color: inherit;">
+                            <span class="vp-front-row-num">05</span>
+                            <div>
+                                <h3 class="vp-front-row-title">Risk Methodology &amp; Evidence Layers &rarr;</h3>
+                                <p class="vp-front-row-desc">How VerifyPulse scores deterministic URL signals, historical reputation, and live DNS/HTTP evidence without masking uncertainty.</p>
+                            </div>
+                        </a>
+
+                        <a href="status.html" class="vp-front-editorial-row" style="text-decoration: none; color: inherit;">
+                            <span class="vp-front-row-num">06</span>
+                            <div>
+                                <h3 class="vp-front-row-title">Live Service Status &rarr;</h3>
+                                <p class="vp-front-row-desc">Real-time health checks across published threat-intelligence snapshots, historical index shards, and public status endpoints.</p>
+                            </div>
+                        </a>
+                    </div>
+                </section>
+
                 <!-- MINIMAL EDITORIAL FOOTER -->
                 <footer class="vp-front-footer">
                     <div><strong style="color: #020617; font-weight: 500;">VerifyPulse</strong> &middot; Enterprise B2B Brand Protection &amp; Lookalike RADAR</div>
@@ -4833,6 +4893,7 @@
                         <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('overview')">Overview</button>
                         <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('services')">Services</button>
                         <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('privacy')">Privacy Policy</button>
+                        <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('enterprise')">Enterprise &amp; API</button>
                         <button type="button" class="vp-front-nav-link" onclick="showGatewayStage(1)" style="color: #020617; font-weight: 600;">Launch Brand Monitoring &rarr;</button>
                     </div>
                 </footer>
@@ -5276,8 +5337,8 @@
                                 <div class="chart-svg-container" id="chartWrapper" onmousemove="handleChartHover(event)" onmouseleave="handleChartLeave()">
                                     <div class="chart-crosshair" id="chartCrosshair"></div>
                                     <div class="floating-chart-tooltip" id="chartTooltip">
-                                        <span class="tooltip-tag" id="tooltipMonth">NOV 2026</span>
-                                        <span class="tooltip-val" id="tooltipVal">14 Attacks Blocked</span>
+                                        <span class="tooltip-tag" id="tooltipMonth">LIVE DATASET</span>
+                                        <span class="tooltip-val" id="tooltipVal">0 Active Threats</span>
                                     </div>
 
                                     <svg class="chart-svg" viewBox="0 0 680 160" preserveAspectRatio="none">
@@ -5633,19 +5694,19 @@
                                         <span class="impact-badge purple">ISP &amp; TRANSIT AUDIT</span>
                                         <span class="impact-role-tag">CTO &amp; SOC</span>
                                     </div>
-                                    <h4 class="impact-card-title" id="sgHostCoopTitle"><span id="sgHostCoop">Hostinger RFC 2142 Abuse Desk Mapped</span></h4>
+                                    <h4 class="impact-card-title" id="sgHostCoopTitle"><span id="sgHostCoop">RFC 2142 Abuse Routing Ready</span></h4>
                                     <div class="impact-points-list">
                                         <div class="impact-point-item">
                                             <span class="point-bullet purple"></span>
-                                            <span class="point-text" id="sgHostTier"><b>ISP Profile:</b> AS47583 (Hostinger DC) &middot; Commercial Cloud Infrastructure</span>
+                                            <span class="point-text" id="sgHostTier"><b>ISP Profile:</b> Populates live from DNS Nameserver &amp; IP Lookup</span>
                                         </div>
                                         <div class="impact-point-item">
                                             <span class="point-bullet purple"></span>
-                                            <span class="point-text" id="sgHostAbuse"><b>Abuse Desk:</b> abuse@hostinger.com (RFC 2142 Contact Mapped — Draft Ready)</span>
+                                            <span class="point-text" id="sgHostAbuse"><b>Abuse Desk:</b> Registrar / Host Abuse Contact Mapped on Selection</span>
                                         </div>
                                         <div class="impact-point-item">
                                             <span class="point-bullet purple"></span>
-                                            <span class="point-text" id="sgHostCert"><b>Regulatory CC:</b> CERT-In Section 70B Incident Template Prepared (Manual Filing)</span>
+                                            <span class="point-text" id="sgHostCert"><b>Regulatory CC:</b> CERT-In Section 70B Incident Draft Prepared (Manual Filing)</span>
                                         </div>
                                     </div>
                                 </div>
@@ -5663,14 +5724,14 @@
                                         <div class="pillar-comparison-strip">
                                             <div class="cmp-row">
                                                 <span class="cmp-k">Official Stem</span>
-                                                <span class="cmp-v brand" id="sgOfficialStem">smfg</span>
+                                                <span class="cmp-v brand" id="sgOfficialStem">--</span>
                                             </div>
                                             <div class="cmp-row">
-                                                <span class="cmp-k">Rogue Asset</span>
-                                                <span class="cmp-v rogue" id="sgRogueStem">smfgl0an</span>
+                                                <span class="cmp-k">Selected Asset</span>
+                                                <span class="cmp-v rogue" id="sgRogueStem">Pending Scan</span>
                                             </div>
                                         </div>
-                                        <p class="pillar-desc" id="sgPillar1Desc">7 of 8 characters exact copy (87.5% Match) with homoglyph substitution '0' for 'o' to deceive mobile borrowers.</p>
+                                        <p class="pillar-desc" id="sgPillar1Desc">Select an asset above to inspect lexical similarity and homoglyph character variance against your official brand stem.</p>
                                     </div>
                                 </div>
 
@@ -5678,14 +5739,13 @@
                                 <div class="smoking-pillar-card">
                                     <div class="pillar-header">
                                         <span class="pillar-step-badge">PROOF 02</span>
-                                        <span class="pillar-label" id="sgPillar2Title">Zero-Day SSL &amp; Active Payload</span>
+                                        <span class="pillar-label" id="sgPillar2Title">SSL, Mail &amp; Active Payload</span>
                                     </div>
                                     <div class="pillar-body">
                                         <div class="pillar-tag-list" id="sgPillar2Tags">
-                                            <span class="proof-chip red"><span class="chip-dot"></span>SSL Issued &lt; 48 Hrs Ago</span>
-                                            <span class="proof-chip amber"><span class="chip-dot"></span>Live Aadhaar/PAN Form Active</span>
+                                            <span class="proof-chip amber"><span class="chip-dot"></span>Awaiting Live Signal</span>
                                         </div>
-                                        <p class="pillar-desc" id="sgPillar2Desc">Unauthenticated HTTP POST endpoint capturing customer credentials and financial details without RBI licensing.</p>
+                                        <p class="pillar-desc" id="sgPillar2Desc">Live HTTP status, unauthorized MX/SPF mail routing, Mobile UA cloaking, and .apk endpoint proof update automatically per target.</p>
                                     </div>
                                 </div>
 
@@ -5714,7 +5774,7 @@
                                                 <span class="pv" id="sgDomainAge">Pending Live RDAP</span>
                                             </div>
                                         </div>
-                                        <p class="pillar-desc" id="sgPillar3Desc">Statutory Section 66D takedown demand pre-formatted and ready for 1-click transmission.</p>
+                                        <p class="pillar-desc" id="sgPillar3Desc">Statutory Section 66D notice draft prepared with SHA-256 evidence digest for officer review and controlled submission.</p>
                                     </div>
                                 </div>
                             </div>
@@ -5796,10 +5856,10 @@
                                 <div id="manualEvidencePanelSection" style="margin-top: 14px; padding: 14px; border-radius: 10px; border: 1px solid rgba(15, 23, 42, 0.12); background: rgba(248, 250, 252, 0.9);">
                                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
                                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                            <span class="shortcut-badge" style="font-size: 10.5px; font-weight: 700; background: #1e293b; color: #fff;">SAFE HUMAN REVIEW</span>
+                                            <span class="shortcut-badge" style="font-size: 10.5px; font-weight: 700; background: #1e293b; color: #fff;">ANALYST SANDBOX EVIDENCE</span>
                                             <span id="manualEvidenceSavedBadge" style="display: none; font-size: 11px; font-weight: 600; color: #065f46; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); padding: 2px 8px; border-radius: 5px;">EVIDENCE ATTACHED</span>
                                         </div>
-                                        <a id="manualOpenSafeLink" href="https://example.com" target="_blank" rel="noopener noreferrer" class="threat-filter-btn" style="font-size: 12px; color: #0f172a; text-decoration: none; border-bottom: 1px solid rgba(15,23,42,0.35); padding-bottom: 2px;">Open Suspect Site Safely in New Tab &#8599;</a>
+                                        <button type="button" id="btnCopyDefangedTarget" onclick="copyDefangedTargetUrl()" class="threat-filter-btn" style="font-size: 12px; color: #0f172a; border-bottom: 1px solid rgba(15,23,42,0.35); padding-bottom: 2px;">Copy Defanged URL (hxxps://)</button>
                                     </div>
                                     <div id="manualEvidenceDisplayCard" style="display: none; margin-bottom: 12px; padding: 12px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.35); background: #fff;"></div>
                                     <div id="manualEvidenceUploadControls"></div>
@@ -6855,15 +6915,36 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         const visualProofCache = {};
         const manualEvidenceCache = {};
 
+        let currentManualTargetDom = '';
+        function getDefangedTargetUrl(rawDom) {
+            const clean = String(rawDom || '').trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].toLowerCase();
+            return clean ? `hxxps://${clean}/` : '';
+        }
+
+        async function copyDefangedTargetUrl(explicitDom) {
+            const dom = String(explicitDom || currentManualTargetDom || '').trim();
+            const defanged = getDefangedTargetUrl(dom);
+            if (!defanged) {
+                showToast('Select a domain first to copy its defanged target.');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(defanged);
+                showToast(`Copied safe defanged target: ${defanged}`);
+            } catch {
+                showToast(`Defanged target: ${defanged}`);
+            }
+        }
+
         function renderManualEvidencePanel(dom, record) {
-            const safeLink = document.getElementById('manualOpenSafeLink');
+            const defangBtn = document.getElementById('btnCopyDefangedTarget');
             const badge = document.getElementById('manualEvidenceSavedBadge');
             const disp = document.getElementById('manualEvidenceDisplayCard');
             const controls = document.getElementById('manualEvidenceUploadControls');
             const cleanDom = String(dom || '').trim().toLowerCase();
-            if (safeLink && cleanDom) {
-                safeLink.href = `https://${cleanDom}/`;
-                safeLink.title = `Open https://${cleanDom}/ in a new isolated tab (external target)`;
+            currentManualTargetDom = cleanDom;
+            if (defangBtn && cleanDom) {
+                defangBtn.title = `Copy non-clickable ${getDefangedTargetUrl(cleanDom)} for isolated analyst sandbox`;
             }
             const canWrite = !isGuestSandbox();
             if (badge) badge.style.display = (record && record.image_data_url) ? 'inline-block' : 'none';
@@ -6889,10 +6970,10 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             }
             if (controls) {
                 if (!canWrite) {
-                    controls.innerHTML = '<div style="font-size: 12px; color: #475569;">Unlock with your VerifyPulse Authority Key to attach human-verified screenshot evidence for this case.</div>';
+                    controls.innerHTML = '<div style="font-size: 12px; color: #475569;">Unlock with your VerifyPulse Authority Key to attach analyst sandbox screenshot evidence for this case.</div>';
                 } else {
                     controls.innerHTML = `
-                        <div style="font-size: 12px; color: #334155; margin-bottom: 8px;">If a target shows a human-verification wall, open it in a safe tab, capture a screenshot (PNG/JPG/WebP), and attach it to this case:</div>
+                        <div style="font-size: 12px; color: #334155; margin-bottom: 8px;"><strong>SOC Isolated Sandbox VM Only:</strong> Paste (<strong>Ctrl+V</strong>) or attach a verified screenshot captured inside your dedicated security sandbox:</div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                             <select id="manualEvidenceVerdictSelect" class="verify-lab-input" style="max-width: 220px; padding: 7px 10px; font-size: 12px;">
                                 <option value="CONFIRMED_SCAM">Confirmed Scam Screen</option>
@@ -6903,7 +6984,8 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                             <input type="text" id="manualEvidenceNoteInput" class="verify-lab-input" placeholder="What did you see? e.g. Fake KYC OTP page behind Cloudflare" style="flex: 1; min-width: 210px; padding: 7px 10px; font-size: 12px;">
                         </div>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px;">
-                            <input type="file" id="manualEvidenceFileInput" accept="image/png,image/jpeg,image/webp" style="font-size: 12px; color: #0f172a;">
+                            <button type="button" class="btn-secondary-action magnetic-btn" id="btnPasteManualEvidence" onclick="pasteManualScreenshotFromClipboard()" style="font-size: 12px; padding: 7px 12px;">Paste Screenshot (Ctrl+V)</button>
+                            <input type="file" id="manualEvidenceFileInput" accept="image/png,image/jpeg,image/webp" onchange="if(this.files && this.files[0]){ uploadManualScreenshotEvidence(this.files[0]); }" style="font-size: 12px; color: #0f172a; max-width: 220px;">
                             <button type="button" class="btn-secondary-action magnetic-btn" id="btnAttachManualEvidence" onclick="uploadManualScreenshotEvidence()" style="font-size: 12px; padding: 7px 12px;">Attach Verified Screenshot</button>
                         </div>
                     `;
@@ -6923,8 +7005,10 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                 const raw = await res.text();
                 const json = raw ? JSON.parse(raw) : {};
                 if (res.ok && json.success) {
+                    const domLower = cleanDom;
                     manualEvidenceCache[cacheKey] = json.evidence || null;
                     renderManualEvidencePanel(cleanDom, manualEvidenceCache[cacheKey]);
+                    if (visualProofCache[domLower]) renderVisualProofResult(visualProofCache[domLower]);
                     return manualEvidenceCache[cacheKey];
                 }
             } catch (e) {}
@@ -6971,7 +7055,50 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             });
         }
 
-        async function uploadManualScreenshotEvidence() {
+        async function pasteManualScreenshotFromClipboard() {
+            if (isGuestSandbox()) {
+                showToast('Unlock with Authority Key first to paste verified screenshots.');
+                return;
+            }
+            if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
+                try {
+                    const items = await navigator.clipboard.read();
+                    for (const ci of items) {
+                        const imgType = (ci.types || []).find(t => /^image\/(png|jpeg|webp)$/i.test(t));
+                        if (imgType) {
+                            const blob = await ci.getType(imgType);
+                            await uploadManualScreenshotEvidence(blob);
+                            return;
+                        }
+                    }
+                    showToast('No image found in clipboard yet — take a screenshot (Win+Shift+S / Cmd+Shift+4) then press Ctrl+V.');
+                    return;
+                } catch (err) {
+                    showToast('Press Ctrl+V directly anywhere on this screen to paste your copied screenshot.');
+                    return;
+                }
+            }
+            showToast('Take a screenshot and press Ctrl+V directly on this page to attach it.');
+        }
+
+        document.addEventListener('paste', (e) => {
+            const panel = document.getElementById('visualProofComparisonPanel');
+            if (!panel || panel.style.display === 'none' || isGuestSandbox()) return;
+            const clip = e.clipboardData;
+            if (!clip || !clip.items) return;
+            for (const item of clip.items) {
+                if (item.kind === 'file' && /^image\/(png|jpeg|webp)$/i.test(item.type || '')) {
+                    const blob = item.getAsFile();
+                    if (blob) {
+                        e.preventDefault();
+                        uploadManualScreenshotEvidence(blob);
+                        return;
+                    }
+                }
+            }
+        });
+
+        async function uploadManualScreenshotEvidence(explicitFile = null) {
             if (isGuestSandbox()) {
                 showToast('Unlock with Authority Key first to attach verified screenshots.');
                 return;
@@ -6983,9 +7110,9 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             const verdictEl = document.getElementById('manualEvidenceVerdictSelect');
             const noteEl = document.getElementById('manualEvidenceNoteInput');
             const btn = document.getElementById('btnAttachManualEvidence');
-            const file = fileEl && fileEl.files && fileEl.files[0];
+            const file = explicitFile || (fileEl && fileEl.files && fileEl.files[0]);
             if (!file) {
-                showToast('Choose a PNG, JPEG, or WebP screenshot file first.');
+                showToast('Choose a PNG/JPEG/WebP screenshot or press Ctrl+V to paste one.');
                 return;
             }
             if (btn) btn.disabled = true;
@@ -7011,8 +7138,12 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                 if (!res.ok || !json.success) {
                     throw new Error(json.message || json.error || `HTTP ${res.status}`);
                 }
-                manualEvidenceCache[`${targetBank}|${String(item.domain).toLowerCase()}`] = json.evidence;
+                const domKey = String(item.domain).toLowerCase();
+                manualEvidenceCache[`${targetBank}|${domKey}`] = json.evidence;
                 renderManualEvidencePanel(item.domain, json.evidence);
+                if (visualProofCache[domKey]) {
+                    renderVisualProofResult(visualProofCache[domKey]);
+                }
                 showToast(`Saved verified screenshot for ${item.domain} (${json.persisted || 'saved'})`);
             } catch (err) {
                 showToast(`Attach failed: ${(err && err.message) || 'Upload error'}`);
@@ -7035,6 +7166,7 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                 if (!res.ok || !json.success) throw new Error(json.message || `HTTP ${res.status}`);
                 delete manualEvidenceCache[`${targetBank}|${dom}`];
                 renderManualEvidencePanel(dom, null);
+                if (visualProofCache[String(dom).toLowerCase()]) renderVisualProofResult(visualProofCache[String(dom).toLowerCase()]);
                 showToast(`Removed attached screenshot for ${dom}`);
             } catch (err) {
                 showToast(`Remove failed: ${(err && err.message) || 'Error'}`);
@@ -7083,7 +7215,7 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                 offShotBox.innerHTML = off.screenshot_url
                     ? `<img src="${escapeHtml(off.screenshot_url)}" alt="Official domain screenshot" style="width: 100%; height: auto; display: block;" />`
                     : (res.cloud_audit_only
-                        ? `<div style="padding: 18px; text-align: center; color: #334155;">Live HTTP ${Number(off.http_status || 0)} verified on cloud.<br><span style="font-size: 11px; color: #64748b;">PNG screenshot runs on local Edge staging server only.</span></div>`
+                        ? `<div style="padding: 18px; text-align: center; color: #334155;">Live HTTP ${Number(off.http_status || 0)} header &amp; route verified.<br><span style="font-size: 11px; color: #64748b;">Cloud screenshot capture activates when Browserless rendering returns an image frame.</span></div>`
                         : `<div style="padding: 18px; text-align: center;">Screenshot unavailable (HTTP ${Number(off.http_status || 0)})</div>`);
             }
 
@@ -7093,12 +7225,39 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                 susMeta.innerText = `${sus.url || res.domain || '-'} -> ${sus.final_url || '-'} · HTTP ${sus.http_status || 0}${cleanSusTitle ? ` · "${cleanSusTitle}"` : ''}`;
             }
             if (susShotBox) {
+                const targetDom = String(sus.url || res.domain || '');
+                const cleanDomOnly = String(res.domain || targetDom).toLowerCase().replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
+                const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
+                const manualRec = manualEvidenceCache[`${targetBank}|${cleanDomOnly}`] || null;
                 if (res.captcha_blocked) {
-                    susShotBox.innerHTML = '<div style="padding: 18px; text-align: center; color: #92400e;">Human verification / anti-bot check active — screenshot capture stopped respectfully.</div>';
+                    if (manualRec && manualRec.image_data_url) {
+                        susShotBox.innerHTML = `
+                            <div style="width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <span class="metric-pill green" style="font-size: 10.5px;">ANALYST SANDBOX CAPTURE</span>
+                                    <button type="button" onclick="copyDefangedTargetUrl('${escapeHtml(cleanDomOnly)}')" style="background:none;border:none;font-size:11px;color:#0f172a;font-weight:600;cursor:pointer;">Copy Defanged URL</button>
+                                </div>
+                                <img src="${escapeHtml(String(manualRec.image_data_url))}" alt="Officer verified screenshot" style="width: 100%; height: auto; display: block; border-radius: 6px;" />
+                            </div>
+                        `;
+                    } else {
+                        susShotBox.innerHTML = `
+                            <div style="padding: 16px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%;">
+                                <div style="font-size: 12px; font-weight: 700; color: #92400e;">Human Verification Gate Active on Target Host</div>
+                                <div style="font-size: 11.5px; color: #475569; line-height: 1.5; max-width: 36ch;">
+                                    Automated visual capture pauses cleanly at anti-bot gates. Review DNS, Nameserver, MX/SPF, and RDAP telemetry above — or copy the safe defanged target for your isolated malware VM:
+                                </div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 2px;">
+                                    <button type="button" onclick="copyDefangedTargetUrl('${escapeHtml(cleanDomOnly)}')" class="vp-gw-primary-btn" style="padding: 8px 14px; font-size: 12px;">Copy Defanged URL (hxxps://)</button>
+                                    ${!isGuestSandbox() ? `<button type="button" class="btn-secondary-action" onclick="pasteManualScreenshotFromClipboard()" style="padding: 8px 12px; font-size: 12px;">Paste Sandbox Shot (Ctrl+V)</button>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }
                 } else if (sus.screenshot_url) {
                     susShotBox.innerHTML = `<img src="${escapeHtml(sus.screenshot_url)}" alt="Suspect domain screenshot" style="width: 100%; height: auto; display: block;" />`;
                 } else if (res.cloud_audit_only) {
-                    susShotBox.innerHTML = `<div style="padding: 18px; text-align: center; color: #334155;">Live HTTP ${Number(sus.http_status || 0)} &amp; HTML audit completed.<br><span style="font-size: 11px; color: #64748b;">PNG screenshot runs on local Edge staging server only.</span></div>`;
+                    susShotBox.innerHTML = `<div style="padding: 18px; text-align: center; color: #334155;">Live HTTP ${Number(sus.http_status || 0)} &amp; HTML telemetry verified.<br><span style="font-size: 11px; color: #64748b;">Attach an analyst sandbox screenshot below if visual archiving is required.</span></div>`;
                 } else {
                     susShotBox.innerHTML = `<div style="padding: 18px; text-align: center;">No active screen rendered (HTTP ${Number(sus.http_status || 0)})</div>`;
                 }
@@ -9787,7 +9946,8 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             const map = {
                 overview: 'navFrontOverview',
                 services: 'navFrontServices',
-                privacy: 'navFrontPrivacy'
+                privacy: 'navFrontPrivacy',
+                enterprise: 'navFrontEnterprise'
             };
             Object.keys(map).forEach((k) => {
                 const el = document.getElementById(map[k]);
@@ -9804,8 +9964,12 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 overlay.scrollTo({ top: 0, behavior: 'smooth' });
                 return;
             }
-            const targetId = tab === 'services' ? 'vpFrontServicesSection' : 'vpFrontPrivacySection';
-            const targetEl = document.getElementById(targetId);
+            const sectionMap = {
+                services: 'vpFrontServicesSection',
+                privacy: 'vpFrontPrivacySection',
+                enterprise: 'vpFrontEnterpriseSection'
+            };
+            const targetEl = document.getElementById(sectionMap[tab] || 'vpFrontServicesSection');
             if (targetEl) {
                 const topPos = Math.max(0, targetEl.offsetTop - 72);
                 overlay.scrollTo({ top: topPos, behavior: 'smooth' });

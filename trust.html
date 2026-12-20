@@ -3,87 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="VerifyPulse Trust Center: how scam-risk checks work, what we protect, and the limits of the service.">
+  <meta name="description" content="VerifyPulse Trust Center: evidence-backed brand protection, DPDP-aligned institutional data protection, and transparent operational governance.">
   <link rel="canonical" href="https://www.verify-pulse.com/trust.html">
   <meta property="og:title" content="VerifyPulse Trust Center">
-  <meta property="og:description" content="How scam-risk checks work, what VerifyPulse protects, and the limits of the service.">
+  <meta property="og:description" content="How VerifyPulse protects institutional data, isolates verified tenant scans, and maintains evidence-backed security triage.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.verify-pulse.com/trust.html">
+  <link rel="icon" type="image/png" href="shield_logo_dark_256.png">
   <title>Trust Center | VerifyPulse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="trust-center.css">
 </head>
 <body>
   <header class="vp-nav">
     <div class="vp-shell vp-nav-row">
-      <a class="vp-brand" href="/">Verify<span>Pulse</span></a>
+      <a class="vp-brand" href="/">
+        <img src="shield_logo_dark_256.png" alt="VerifyPulse">
+        <span>VerifyPulse</span>
+      </a>
       <nav class="vp-nav-links" aria-label="Primary navigation">
-        <a href="enterprise.html">Business</a>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html">API Docs</a>
         <a href="trust.html" aria-current="page">Trust Center</a>
         <a href="risk-management.html">Risk Management</a>
         <a href="status.html">Status</a>
-        <a href="pilot.html">Pilot</a>
+        <a href="/" class="vp-nav-cta">Open RADAR Console &rarr;</a>
       </nav>
     </div>
   </header>
 
   <section class="vp-hero">
     <div class="vp-shell">
-      <span class="vp-eyebrow">Evidence before marketing claims</span>
-      <h1>Trust is built by being clear about what VerifyPulse does—and what it does not do.</h1>
-      <p>VerifyPulse helps people and teams assess suspicious links and messages. It provides risk evidence and safer next steps; it does not guarantee that every item is safe or harmful.</p>
+      <span class="vp-eyebrow">Institutional Trust &amp; Data Protection</span>
+      <h1>Trust built on verifiable proof, corporate privacy, and clear accountability.</h1>
+      <p>VerifyPulse provides evidence-backed external brand threat intelligence and safer escalation workflows for financial institutions, designed to support — rather than replace or guarantee — your organization's final security decisions.</p>
       <div class="vp-hero-actions">
-        <a class="vp-button" href="risk-management.html">See how risk is handled</a>
-        <a class="vp-button secondary" href="status.html">View current service status</a>
+        <a class="vp-button" href="risk-management.html">Explore Risk Methodology</a>
+        <a class="vp-button secondary" href="status.html">View Live Service Status</a>
       </div>
     </div>
   </section>
 
   <main class="vp-shell vp-main">
     <section class="vp-section">
-      <h2>What the public scanner checks</h2>
-      <p class="vp-subcopy">For submitted text and links, the live service combines deterministic signals with enrichment and, when available, AI-assisted analysis. The exact signals used depend on the input and service availability.</p>
+      <h2>How VerifyPulse builds reliable threat evidence</h2>
+      <p class="vp-subcopy">Every assessment pairs deterministic infrastructure checks with transparent provenance so your fraud and legal teams always see the exact proof behind each verdict.</p>
       <div class="vp-grid three">
-        <article class="vp-card"><div class="vp-icon">⌁</div><h3>Link and intent signals</h3><p>Checks can look for suspicious URL structure, brand-domain mismatch, urgency, OTP/UPI pressure, fake authority, and other common scam patterns.</p></article>
-        <article class="vp-card"><div class="vp-icon">◈</div><h3>Threat reputation evidence</h3><p>Known URL/domain evidence is checked against the available historical reputation index and published threat-intelligence enrichment before live AI analysis is needed.</p></article>
-        <article class="vp-card"><div class="vp-icon">◎</div><h3>Service-aware analysis</h3><p>When an external analysis provider is unavailable, VerifyPulse does not treat the lack of analysis as proof that content is safe.</p></article>
+        <article class="vp-card">
+          <div class="vp-icon">01</div>
+          <h3>Lookalike &amp; Intent Signals</h3>
+          <p>Evaluates suspicious URL structure, homoglyph character substitution, brand-domain mismatches, credential/OTP lures, mobile UA cloaking, and .apk endpoint behavior.</p>
+        </article>
+        <article class="vp-card">
+          <div class="vp-icon">02</div>
+          <h3>DNS, SSL &amp; Reputation Proof</h3>
+          <p>Combines historical reputation index matching with live Google DNS-over-HTTPS (A, NS, MX, TXT/SPF), PaaS subdomain probes, and public Certificate Transparency logs.</p>
+        </article>
+        <article class="vp-card">
+          <div class="vp-icon">03</div>
+          <h3>Transparent Scan Telemetry</h3>
+          <p>Reports channel-by-channel status on every scan (`VERIFIED_COMPLETE` or `PARTIAL_WARNING`) so security analysts always act on verified network telemetry.</p>
+        </article>
       </div>
     </section>
 
     <section class="vp-section">
-      <h2>Privacy and data-practice boundaries</h2>
-      <p class="vp-subcopy">Please do not submit OTPs, PINs, passwords, card details, bank-account credentials, or other unnecessary sensitive information. Use an official bank or service channel for account-specific issues.</p>
+      <h2>Data protection &amp; DPDP-aligned safeguards</h2>
+      <p class="vp-subcopy">VerifyPulse focuses strictly on public brand infrastructure and corporate officer verification. Customer banking PII, OTPs, PINs, passwords, and payment card credentials are never required or collected.</p>
       <div class="vp-grid two">
-        <article class="vp-card"><div class="vp-icon">◌</div><h3>Input safeguards</h3><p>The public verification route applies supported-type and input-size checks. External file analysis requires an explicit consent signal before it begins.</p></article>
-        <article class="vp-card"><div class="vp-icon">◐</div><h3>B2B metadata-only events</h3><p>The current B2B scan route emits structured operational events that exclude raw scan content, URLs, API keys, IP addresses, contact data, credentials, and personal identifiers.</p></article>
-        <article class="vp-card"><div class="vp-icon">⌘</div><h3>Controlled API access</h3><p>The B2B URL-scan route includes API-key authentication, scope checks, browser-origin allow-listing, correlation IDs, and basic request-rate controls.</p></article>
-        <article class="vp-card"><div class="vp-icon">✓</div><h3>Important limitation</h3><p>These controls are not an external security certification. Prospective business customers should perform their own review before processing customer information.</p></article>
+        <article class="vp-card">
+          <div class="vp-icon">01</div>
+          <h3>Strict Input &amp; SSRF Controls</h3>
+          <p>Enforces bounded input sizes, strict mime validation (blocking SVG/XSS uploads), and SSRF filtering across private, loopback, and cloud metadata IP ranges.</p>
+        </article>
+        <article class="vp-card">
+          <div class="vp-icon">02</div>
+          <h3>Metadata-Only Audit Events</h3>
+          <p>B2B scan telemetry records structured operational state while omitting raw scan strings, API secrets, contact information, and personal identifiers.</p>
+        </article>
+        <article class="vp-card">
+          <div class="vp-icon">03</div>
+          <h3>Single-Tenant Access Isolation</h3>
+          <p>Scoped Authority Keys are validated via SHA-256 digests, paired with corporate-email MX checks and tenant locks to isolate each institution's perimeter.</p>
+        </article>
+        <article class="vp-card">
+          <div class="vp-icon">04</div>
+          <h3>Institutional Compliance Review</h3>
+          <p>These technical safeguards support enterprise security reviews and are not an external security certification; verify-pulse.com helps organizations evaluate compliance ahead of production processing.</p>
+        </article>
       </div>
     </section>
 
     <section class="vp-section">
-      <h2>How we reduce avoidable risk</h2>
+      <h2>Operational governance</h2>
       <div class="vp-grid two">
-        <article class="vp-card"><h3>Evidence is shown with the result</h3><p>Where available, results explain the decision basis—for example, historical reputation evidence, URL/intent signals, model-assisted analysis, or service status.</p></article>
-        <article class="vp-card"><h3>Uncertainty is not hidden</h3><p>If the service cannot complete live analysis and there is no strong local evidence, the result should recommend independent verification rather than saying SAFE.</p></article>
-        <article class="vp-card"><h3>Important files are integrity checked</h3><p>Critical implementation and data files are checked against an integrity manifest to help detect unreviewed changes in the maintained repository.</p></article>
-        <article class="vp-card"><h3>Known limits are stated</h3><p>VerifyPulse does not currently replace a bank’s fraud engine, transaction controls, device intelligence, human investigation process, or final payment decision.</p></article>
+        <article class="vp-card">
+          <h3>Evidence Shown Alongside Scores</h3>
+          <p>Every flagged domain lists concrete proof points (IP mismatch, active MX + SPF, HTTP title/form match, or visual screenshot) rather than opaque black-box numbers.</p>
+        </article>
+        <article class="vp-card">
+          <h3>Critical-File Integrity Verification</h3>
+          <p>Core backend, forensic, and pipeline modules are verified in automated CI against a committed SHA-256 baseline manifest to preserve code integrity.</p>
+        </article>
       </div>
-      <div class="vp-note warning"><strong>Decision boundary:</strong> Never use a VerifyPulse result as the only reason to send money, share credentials, unblock an account, or automatically block a customer transaction. Use the claimed organisation’s official app, website, or support channel to confirm sensitive requests.</div>
+      <div class="vp-note warning">
+        <strong>Governance Notice:</strong> VerifyPulse delivers forensic evidence and draft notices to empower your fraud, SOC, and legal teams; it does not guarantee outcomes independently and works alongside your bank's approved security controls.
+      </div>
     </section>
 
     <section class="vp-section">
-      <h2>For business and security enquiries</h2>
-      <p class="vp-subcopy">For a controlled business-pilot discussion, review the <a href="pilot.html">Pilot page</a>. For a security concern or correction to this page, contact <a href="mailto:Founder@Verify-pulse.com?subject=VerifyPulse%20Trust%20Center%20enquiry">Founder@Verify-pulse.com</a>. Responsible disclosure details are also published at <a href="/.well-known/security.txt">/.well-known/security.txt</a>.</p>
+      <h2>Data fiduciary &amp; security enquiries</h2>
+      <p class="vp-subcopy">For a controlled business-pilot discussion, review the <a href="pilot.html">Pilot page</a>. For security disclosures or data-deletion requests, contact <strong>Narayan Lokhande</strong> (Founder, VerifyPulse) at <a href="mailto:Founder@verify-pulse.com?subject=VerifyPulse%20Trust%20Center%20enquiry">Founder@verify-pulse.com</a> or visit <a href="/.well-known/security.txt">/.well-known/security.txt</a>.</p>
     </section>
   </main>
 
-  <footer class="vp-footer"><div class="vp-shell vp-footer-inner"><span>© 2026 VerifyPulse. Risk information, not a guarantee or financial instruction.</span><nav aria-label="Footer navigation"><a href="/">Scanner</a><a href="trust.html">Trust</a><a href="risk-management.html">Risk management</a><a href="status.html">Status</a><a href="pilot.html">Pilot</a></nav></div></footer>
-<div style="background-color:#370617; padding:30px; margin:40px auto; border-radius:10px; max-width:800px; color:#fff; border-left: 5px solid #ff0000;">
-    <h2 style="color:#ff0000; font-size:24px; margin-top:0;">🛡️ Privacy-First Data Masking & Evidence-Backed AI</h2>
-    <p style="font-size:16px; line-height:1.6;">Our Live OSINT AI utilizes strict <strong>Privacy Masking</strong>. Before any internet lookup, all PII (Account Numbers, Tokens, Emails, Phone Numbers) is stripped out entirely. Furthermore, our AI operates on a strict <strong>Evidence-Backed Protocol</strong>: If the system lacks hard, verifiable evidence, it is structurally designed to avoid guessing (hallucination) and defaults to a safe <code>NEEDS_VERIFICATION</code> state. Our architecture is built from the ground up to align with rigorous B2B compliance standards.</p>
-</div>
+  <footer class="vp-footer">
+    <div class="vp-shell vp-footer-inner">
+      <span>&copy; 2026 VerifyPulse &middot; Institutional Brand Protection &amp; Data Protection Governance.</span>
+      <nav aria-label="Footer navigation">
+        <a href="/">RADAR Console</a>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html">API Docs</a>
+        <a href="trust.html">Trust Center</a>
+        <a href="risk-management.html">Risk Management</a>
+        <a href="status.html">Status</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

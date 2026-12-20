@@ -3,53 +3,175 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Current VerifyPulse B2B URL-scan API documentation and controlled-pilot integration boundary.">
+  <meta name="description" content="VerifyPulse B2B API documentation: authenticated /api/v1/scan endpoint and B2B RADAR Brand Protection routes.">
   <link rel="canonical" href="https://www.verify-pulse.com/docs.html">
-  <meta property="og:title" content="VerifyPulse API Documentation">
-  <meta property="og:description" content="Current B2B API documentation and controlled-pilot integration boundary for VerifyPulse.">
+  <meta property="og:title" content="API Documentation | VerifyPulse">
+  <meta property="og:description" content="VerifyPulse B2B URL-scan API and Brand Protection RADAR integration reference.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.verify-pulse.com/docs.html">
+  <link rel="icon" type="image/png" href="shield_logo_dark_256.png">
   <title>API Documentation | VerifyPulse</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="trust-center.css">
   <style>
-    .doc-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 410px); gap: 26px; align-items: start; }
-    .doc-code { margin: 16px 0 0; padding: 18px; overflow: auto; border: 1px solid #253652; border-radius: 14px; color: #dce8ff; background: #0f172a; font: 12px/1.65 "Fira Code", monospace; white-space: pre-wrap; }
-    .doc-code strong { color: #7dd3fc; }
+    .doc-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 26px; align-items: start; }
     .doc-nav { position: sticky; top: 92px; }
-    .doc-nav a { display: block; margin-top: 8px; color: #476079; font-size: 13px; text-decoration: none; }
-    .doc-nav a:hover { color: var(--vp-blue); }
+    .doc-nav a { display: block; margin-top: 8px; color: var(--vp-muted); font-size: 13px; text-decoration: none; }
+    .doc-nav a:hover { color: var(--vp-ink-strong); }
     .doc-nav .vp-card h3 { margin-bottom: 10px; }
-    @media(max-width:820px){.doc-layout{grid-template-columns:1fr}.doc-nav{position:static;order:-1}}
+    @media (max-width: 820px) { .doc-layout { grid-template-columns: 1fr; } .doc-nav { position: static; order: -1; } }
   </style>
 </head>
 <body>
-  <header class="vp-nav"><div class="vp-shell vp-nav-row"><a class="vp-brand" href="/">Verify<span>Pulse</span></a><nav class="vp-nav-links" aria-label="Primary navigation"><a href="enterprise.html">Business</a><a href="docs.html" aria-current="page">API Docs</a><a href="trust.html">Trust</a><a href="risk-management.html">Risk</a><a href="status.html">Status</a><a href="pilot.html">Pilot</a></nav></div></header>
+  <header class="vp-nav">
+    <div class="vp-shell vp-nav-row">
+      <a class="vp-brand" href="/">
+        <img src="shield_logo_dark_256.png" alt="VerifyPulse">
+        <span>VerifyPulse</span>
+      </a>
+      <nav class="vp-nav-links" aria-label="Primary navigation">
+        <a href="enterprise.html">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html" aria-current="page">API Docs</a>
+        <a href="trust.html">Trust Center</a>
+        <a href="risk-management.html">Risk Management</a>
+        <a href="status.html">Status</a>
+        <a href="/" class="vp-nav-cta">Open RADAR Console &rarr;</a>
+      </nav>
+    </div>
+  </header>
 
-  <section class="vp-hero"><div class="vp-shell"><span class="vp-eyebrow">Current maintained B2B route</span><h1>VerifyPulse B2B URL-scan API</h1><p>This page documents the currently maintained business URL-scan route. It is intended for controlled integrations with configured API access; it does not document an unrestricted public enterprise API.</p></div></section>
+  <section class="vp-hero">
+    <div class="vp-shell">
+      <span class="vp-eyebrow">Authenticated B2B Endpoint Reference</span>
+      <h1>VerifyPulse B2B URL-Scan &amp; RADAR APIs</h1>
+      <p>Technical documentation for integrating scoped B2B URL checks (`/api/v1/scan`) and tenant-isolated Brand Protection RADAR telemetry into your internal SOC or fraud review tools.</p>
+    </div>
+  </section>
 
-  <main class="vp-shell vp-main"><div class="doc-layout"><article>
-    <section class="vp-section" id="overview"><h2>Overview</h2><p class="vp-subcopy">The B2B endpoint accepts a credential-free HTTP(S) URL, forwards it to the VerifyPulse verification engine, and returns a business-friendly result with a correlation ID. The output is decision-support information, not a guaranteed fraud verdict or a substitute for a client’s final action policy.</p><div class="vp-note warning"><strong>Before integrating:</strong> API access must be configured. Do not put a secret API key in browser code, public repositories, screenshots, or client-side mobile apps.</div></section>
+  <main class="vp-shell vp-main">
+    <div class="doc-layout">
+      <article>
+        <section class="vp-section" id="overview">
+          <h2>Overview</h2>
+          <p class="vp-subcopy">The B2B URL-scan route accepts an HTTP(S) URL, runs VerifyPulse forensic and reputation verification, and returns structured decision-support JSON paired with a unique `correlation_id`.</p>
+          <div class="vp-note warning">
+            <strong>Key Security Practice:</strong> Keep all B2B API keys on your server environment only — never embed private API keys in browser scripts, mobile clients, or public repositories.
+          </div>
+        </section>
 
-    <section class="vp-section" id="authentication"><h2>Authentication and request headers</h2><div class="vp-table-wrap"><table class="vp-table"><thead><tr><th>Header</th><th>Required</th><th>Purpose</th></tr></thead><tbody><tr><td><code>X-API-Key</code> or <code>Authorization: Bearer</code></td><td>Yes</td><td>Supplies the configured B2B API secret.</td></tr><tr><td><code>X-VerifyPulse-Key-Id</code></td><td>Required when a scoped key registry is configured</td><td>Identifies the configured active key record for scope, tenant, and expiry checks.</td></tr><tr><td><code>Content-Type: application/json</code></td><td>Yes</td><td>Declares a JSON request body.</td></tr></tbody></table></div><p class="vp-subcopy">Browser-origin requests are accepted only when their origin is explicitly allow-listed. Server-to-server callers generally do not send an Origin header.</p></section>
+        <section class="vp-section" id="authentication">
+          <h2>Authentication &amp; Request Headers</h2>
+          <div class="vp-table-wrap">
+            <table class="vp-table">
+              <thead>
+                <tr><th>Header</th><th>Required</th><th>Purpose</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>X-API-Key</code> or <code>Authorization: Bearer</code></td><td>Yes</td><td>Supplies the server-issued B2B API secret.</td></tr>
+                <tr><td><code>X-VerifyPulse-Key-Id</code></td><td>Scoped keys</td><td>Identifies the active key record for scope, tenant, and expiry validation.</td></tr>
+                <tr><td><code>Content-Type: application/json</code></td><td>Yes</td><td>Declares JSON request formatting.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="vp-subcopy" style="margin-top: 14px;">Browser-origin requests are permitted strictly for allow-listed origins; server-to-server requests authenticate cleanly over HTTPS.</p>
+        </section>
 
-    <section class="vp-section" id="endpoint"><h2><span style="color:#087a49;font-size:14px">POST</span> /api/v1/scan</h2><p class="vp-subcopy">Base URL: <code>https://www.verify-pulse.com</code></p><div class="vp-table-wrap"><table class="vp-table"><thead><tr><th>JSON field</th><th>Required</th><th>Description</th></tr></thead><tbody><tr><td><code>url</code></td><td>Yes</td><td>A credential-free HTTP(S) URL with a maximum length of 2,048 characters.</td></tr></tbody></table></div></section>
+        <section class="vp-section" id="endpoint">
+          <h2>POST /api/v1/scan</h2>
+          <p class="vp-subcopy">Base URL: <code>https://www.verify-pulse.com</code></p>
+          <div class="vp-table-wrap">
+            <table class="vp-table">
+              <thead><tr><th>JSON Field</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>url</code></td><td>Yes</td><td>Credential-free HTTP(S) URL (`&lt;= 2,048` characters) to evaluate.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-    <section class="vp-section" id="response"><h2>Response fields</h2><div class="vp-table-wrap"><table class="vp-table"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>correlation_id</code></td><td>Request identifier used to help connect client-side and VerifyPulse operational records.</td></tr><tr><td><code>status</code></td><td>The engine verdict, such as SAFE, SUSPICIOUS, DANGEROUS, or a verification-needed state.</td></tr><tr><td><code>threat_level</code></td><td>Business-friendly LOW, MEDIUM, or HIGH mapping.</td></tr><tr><td><code>scam_type</code></td><td>Best available classification; it can be Unknown.</td></tr><tr><td><code>confidence</code></td><td>Input-specific confidence signal; it is not proof that a sender or transaction is authentic.</td></tr><tr><td><code>message</code> / <code>action_steps</code></td><td>Available explanation and recommended safer next steps.</td></tr></tbody></table></div></section>
+        <section class="vp-section" id="response">
+          <h2>Response Fields</h2>
+          <div class="vp-table-wrap">
+            <table class="vp-table">
+              <thead><tr><th>Field</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>correlation_id</code></td><td>Unique request identifier linking client logs and VerifyPulse operational events.</td></tr>
+                <tr><td><code>status</code></td><td>Structured engine outcome (`SAFE`, `SUSPICIOUS`, `DANGEROUS`, or `NEEDS_VERIFICATION`).</td></tr>
+                <tr><td><code>threat_level</code></td><td>Risk summary tier (`LOW`, `MEDIUM`, or `HIGH`).</td></tr>
+                <tr><td><code>scam_type</code></td><td>Detected category label when matched.</td></tr>
+                <tr><td><code>confidence</code></td><td>Evidence-weighted signal score for triage prioritization.</td></tr>
+                <tr><td><code>message</code> / <code>action_steps</code></td><td>Human-readable rationale and recommended analyst actions.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-    <section class="vp-section" id="errors"><h2>Error behavior</h2><div class="vp-table-wrap"><table class="vp-table"><thead><tr><th>Status</th><th>Example meaning</th></tr></thead><tbody><tr><td><code>400</code></td><td>Invalid or missing URL input.</td></tr><tr><td><code>401</code></td><td>Missing, invalid, expired, or revoked B2B API key.</td></tr><tr><td><code>403</code></td><td>Browser origin is not allowed, or the key does not have the required scan scope.</td></tr><tr><td><code>429</code></td><td>Request rate limit reached; retry according to response headers.</td></tr><tr><td><code>502</code></td><td>The master verification engine did not return a successful B2B result.</td></tr><tr><td><code>503</code></td><td>B2B authentication configuration is missing or invalid.</td></tr></tbody></table></div></section>
+        <section class="vp-section" id="errors">
+          <h2>HTTP Status &amp; Error Codes</h2>
+          <div class="vp-table-wrap">
+            <table class="vp-table">
+              <thead><tr><th>Status</th><th>Condition</th></tr></thead>
+              <tbody>
+                <tr><td><code>400</code></td><td>Missing or malformed URL payload.</td></tr>
+                <tr><td><code>401</code></td><td>Missing, invalid, expired, or revoked API key.</td></tr>
+                <tr><td><code>403</code></td><td>Origin outside allow-list or insufficient key scope.</td></tr>
+                <tr><td><code>429</code></td><td>Rate limit threshold reached; honor retry guidance.</td></tr>
+                <tr><td><code>502</code></td><td>Upstream verification engine degraded or unreachable.</td></tr>
+                <tr><td><code>503</code></td><td>B2B auth configuration unavailable on environment.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-    <section class="vp-section" id="limits"><h2>Current integration limits</h2><ul class="vp-list limits"><li>This maintained B2B route currently documents URL scanning, not a blanket message/file/transaction API.</li><li>Rate controls are a protective control, not a published capacity guarantee or uptime SLA.</li><li>VerifyPulse should not be used as the only automatic payment-blocking input.</li><li>Use the <a href="status.html">Status page</a> and <a href="risk-management.html">Risk Management page</a> to understand observable service state and degraded-result behavior.</li></ul></section>
+        <section class="vp-section" id="radar-routes">
+          <h2>Brand Protection RADAR Routes</h2>
+          <p class="vp-subcopy">Authenticated institutional consoles use `/api/brand-protection/dashboard`, `/api/brand-protection/whitelist`, `/api/brand-protection/request-takedown`, `/api/brand-protection/export-report`, `/api/brand-protection/visual-inspect`, and `/api/brand-protection/manual-evidence` with single-tenant key isolation.</p>
+        </section>
 
-    <section class="vp-section"><h2>Access discussion</h2><p class="vp-subcopy">For a controlled pilot or API-access discussion, send the intended use case, expected daily URL volume, integration type, and whether the workflow is user-facing or agent-facing to <a href="mailto:Founder@Verify-pulse.com?subject=VerifyPulse%20B2B%20API%20enquiry">Founder@Verify-pulse.com</a>.</p></section>
-  </article>
-  <aside class="doc-nav"><div class="vp-card"><h3>On this page</h3><a href="#overview">Overview</a><a href="#authentication">Authentication</a><a href="#endpoint">Endpoint</a><a href="#response">Response fields</a><a href="#errors">Errors</a><a href="#limits">Limits</a></div><div class="vp-card" style="margin-top:16px"><h3>Related pages</h3><a href="trust.html">Trust Center</a><a href="risk-management.html">Risk Management</a><a href="status.html">Service Status</a><a href="pilot.html">Business Pilot</a></div></aside>
-  </div></main>
-  <footer class="vp-footer"><div class="vp-shell vp-footer-inner"><span>© 2026 VerifyPulse. API documentation reflects the maintained route, not a future roadmap.</span><nav aria-label="Footer navigation"><a href="/">Scanner</a><a href="trust.html">Trust</a><a href="risk-management.html">Risk management</a><a href="status.html">Status</a><a href="pilot.html">Pilot</a></nav></div></footer>
-<div style="background-color:#0d1b2a; padding:30px; margin:40px auto; border-radius:10px; max-width:800px; color:#e0e1dd; border-left: 5px solid #415a77;">
-    <h2 style="color:#778da9; font-size:24px; margin-top:0;">⚡ Fast-Path / Slow-Path API Architecture</h2>
-    <p style="font-size:16px; line-height:1.6;">90% of fraud traffic is blocked instantly (in &lt;5ms) using our Local SSD Volume, making our API extremely cost-effective for high-volume banking transactions. For the remaining 10% of new or unknown threats, our <strong>Live OSINT Search Agent</strong> performs deep internet analysis. Benefit from Tiered API Pricing optimized for both Speed and Security.</p>
-</div>
+        <section class="vp-section">
+          <h2>Access Discussion</h2>
+          <p class="vp-subcopy">For controlled pilot credentials or integration onboarding, write from your institutional email to <a href="mailto:Founder@verify-pulse.com?subject=VerifyPulse%20B2B%20API%20Enquiry">Founder@verify-pulse.com</a> or visit the <a href="pilot.html">Pilot page</a>.</p>
+        </section>
+      </article>
+
+      <aside class="doc-nav">
+        <div class="vp-card">
+          <h3>On This Page</h3>
+          <a href="#overview">Overview</a>
+          <a href="#authentication">Authentication &amp; Headers</a>
+          <a href="#endpoint">POST /api/v1/scan</a>
+          <a href="#response">Response Fields</a>
+          <a href="#errors">Status Codes</a>
+          <a href="#radar-routes">Brand RADAR Routes</a>
+        </div>
+        <div class="vp-card" style="margin-top: 16px;">
+          <h3>Governance Suite</h3>
+          <a href="enterprise.html">Enterprise Defense</a>
+          <a href="trust.html">Trust Center</a>
+          <a href="risk-management.html">Risk Methodology</a>
+          <a href="status.html">Service Status</a>
+          <a href="pilot.html">Controlled Pilot</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="vp-footer">
+    <div class="vp-shell vp-footer-inner">
+      <span>&copy; 2026 VerifyPulse &middot; B2B API Reference reflecting live production endpoints.</span>
+      <nav aria-label="Footer navigation">
+        <a href="/">RADAR Console</a>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html">API Docs</a>
+        <a href="trust.html">Trust Center</a>
+        <a href="risk-management.html">Risk Management</a>
+        <a href="status.html">Status</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

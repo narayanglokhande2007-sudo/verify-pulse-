@@ -3,48 +3,105 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Live VerifyPulse public service status and published-data metadata checks.">
+  <meta name="description" content="Live VerifyPulse public service status and published threat-intelligence freshness checks.">
   <link rel="canonical" href="https://www.verify-pulse.com/status.html">
-  <meta property="og:title" content="VerifyPulse Service Status">
-  <meta property="og:description" content="Public service status and published-data metadata checks for VerifyPulse.">
+  <meta property="og:title" content="Service Status | VerifyPulse">
+  <meta property="og:description" content="Live service status and published threat-intelligence metadata verification for VerifyPulse.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.verify-pulse.com/status.html">
+  <link rel="icon" type="image/png" href="shield_logo_dark_256.png">
   <title>Service Status | VerifyPulse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="trust-center.css">
 </head>
 <body>
-  <header class="vp-nav"><div class="vp-shell vp-nav-row"><a class="vp-brand" href="/">Verify<span>Pulse</span></a><nav class="vp-nav-links" aria-label="Primary navigation"><a href="enterprise.html">Business</a><a href="trust.html">Trust Center</a><a href="risk-management.html">Risk Management</a><a href="status.html" aria-current="page">Status</a><a href="pilot.html">Pilot</a></nav></div></header>
+  <header class="vp-nav">
+    <div class="vp-shell vp-nav-row">
+      <a class="vp-brand" href="/">
+        <img src="shield_logo_dark_256.png" alt="VerifyPulse">
+        <span>VerifyPulse</span>
+      </a>
+      <nav class="vp-nav-links" aria-label="Primary navigation">
+        <a href="enterprise.html">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html">API Docs</a>
+        <a href="trust.html">Trust Center</a>
+        <a href="risk-management.html">Risk Management</a>
+        <a href="status.html" aria-current="page">Status</a>
+        <a href="/" class="vp-nav-cta">Open RADAR Console &rarr;</a>
+      </nav>
+    </div>
+  </header>
 
-  <section class="vp-hero"><div class="vp-shell"><span class="vp-eyebrow">Transparent service information</span><h1>Current public status.</h1><p>This page reports only the observable checks listed below. It does not promise external AI-provider availability, a particular scan result, or a published uptime SLA.</p><div class="vp-hero-actions"><button class="vp-button" id="refreshStatus" type="button">Refresh status</button><a class="vp-button secondary" href="risk-management.html">How degraded scans are handled</a></div></div></section>
+  <section class="vp-hero">
+    <div class="vp-shell">
+      <span class="vp-eyebrow">Live Infrastructure &amp; Feed Telemetry</span>
+      <h1>Public Service &amp; Data Freshness Status.</h1>
+      <p>Real-time health checks across VerifyPulse endpoints, daily threat-intelligence snapshots, and historical reputation index shards. This board reflects verified internal checks and does not promise external AI-provider availability.</p>
+      <div class="vp-hero-actions">
+        <button class="vp-button" id="refreshStatus" type="button">Refresh Status</button>
+        <a class="vp-button secondary" href="risk-management.html">View Risk Methodology</a>
+      </div>
+    </div>
+  </section>
 
   <main class="vp-shell vp-main">
     <section class="vp-section">
-      <h2>Service checks</h2>
-      <p class="vp-subcopy" id="statusIntro">Loading the latest visible checks…</p>
+      <h2>Live component checks</h2>
+      <p class="vp-subcopy" id="statusIntro">Loading live verification status…</p>
       <div class="vp-status-board" id="statusBoard" aria-live="polite">
-        <div class="vp-status-row"><div><h3>Loading status</h3><p>Please wait while the public endpoint responds.</p></div><span class="vp-status-badge">Checking</span></div>
+        <div class="vp-status-row">
+          <div><h3>Loading status</h3><p>Connecting to `/api/status` telemetry endpoint.</p></div>
+          <span class="vp-status-badge">Checking</span>
+        </div>
       </div>
       <p class="vp-status-meta" id="checkedAt"></p>
     </section>
 
     <section class="vp-section">
-      <h2>How to read this page</h2>
+      <h2>Status badge reference</h2>
       <div class="vp-grid two">
-        <article class="vp-card"><h3>Operational</h3><p>The named check responded or its published metadata was available at the stated time. It does not mean every scanner feature or external provider is available.</p></article>
-        <article class="vp-card"><h3>Degraded</h3><p>A check is responding but has a limitation—for example, published metadata that is older than the freshness threshold.</p></article>
-        <article class="vp-card"><h3>Unavailable</h3><p>The named item could not be read by the public status endpoint. This is not automatically a verdict about a submitted link or message.</p></article>
-        <article class="vp-card"><h3>Not monitored</h3><p>The status page intentionally does not claim a live probe of that item. External AI providers are in this category because their availability can vary per request.</p></article>
+        <article class="vp-card">
+          <h3>Operational</h3>
+          <p>The named service component and published dataset metadata responded within expected freshness parameters.</p>
+        </article>
+        <article class="vp-card">
+          <h3>Degraded</h3>
+          <p>Component is responding with an active notice, such as published feed timestamps awaiting the scheduled daily refresh.</p>
+        </article>
+        <article class="vp-card">
+          <h3>Unavailable</h3>
+          <p>The status check could not verify the target file or response payload cleanly at the moment of inspection.</p>
+        </article>
+        <article class="vp-card">
+          <h3>Not Monitored</h3>
+          <p>Third-party external AI providers whose per-request latency and uptime remain external to VerifyPulse infrastructure.</p>
+        </article>
       </div>
-      <div class="vp-note warning"><strong>Important:</strong> A normal status page never makes a suspicious message safe. For banking or payment requests, verify directly through the official organisation app, website, or published support channel.</div>
     </section>
 
-    <section class="vp-section"><h2>Report a service issue</h2><p class="vp-subcopy">If a page is unavailable or you have a security concern, email <a href="mailto:Founder@Verify-pulse.com?subject=VerifyPulse%20service%20status%20issue">Founder@Verify-pulse.com</a> with the page URL, approximate time, and a description. Do not include passwords, OTPs, PINs, card data, or bank credentials.</p></section>
+    <section class="vp-section">
+      <h2>Report a service issue</h2>
+      <p class="vp-subcopy">If you observe an issue on any endpoint, write to <a href="mailto:Founder@verify-pulse.com?subject=VerifyPulse%20Service%20Status%20Issue">Founder@verify-pulse.com</a> with the URL and approximate time. Never include passwords, OTPs, or customer banking credentials.</p>
+    </section>
   </main>
 
-  <footer class="vp-footer"><div class="vp-shell vp-footer-inner"><span>© 2026 VerifyPulse. Status is informational, not an uptime SLA.</span><nav aria-label="Footer navigation"><a href="/">Scanner</a><a href="trust.html">Trust</a><a href="risk-management.html">Risk management</a><a href="status.html">Status</a><a href="pilot.html">Pilot</a></nav></div></footer>
+  <footer class="vp-footer">
+    <div class="vp-shell vp-footer-inner">
+      <span>&copy; 2026 VerifyPulse &middot; Real-time public component health telemetry.</span>
+      <nav aria-label="Footer navigation">
+        <a href="/">RADAR Console</a>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html">API Docs</a>
+        <a href="trust.html">Trust Center</a>
+        <a href="risk-management.html">Risk Management</a>
+        <a href="status.html">Status</a>
+      </nav>
+    </div>
+  </footer>
 
   <script>
     const board = document.getElementById('statusBoard');
@@ -72,8 +129,8 @@
         const shards = Number.isInteger(check.shardCount) ? ` Index shards: ${check.shardCount}.` : '';
         return `<div class="vp-status-row"><div><h3>${escapeHtml(check.name || check.id || 'Status check')}</h3><p>${escapeHtml(check.detail || 'No detail was provided.')}${escapeHtml(published)}${escapeHtml(shards)}</p></div><span class="vp-status-badge ${className}">${escapeHtml(labelFor(state))}</span></div>`;
       }).join('');
-      intro.textContent = 'The checks below are fetched from the public VerifyPulse status endpoint.';
-      checkedAt.textContent = data.checkedAt ? `Last checked by this page: ${new Date(data.checkedAt).toLocaleString()}.` : '';
+      intro.textContent = 'Live checks fetched directly from /api/status.';
+      checkedAt.textContent = data.checkedAt ? `Last checked: ${new Date(data.checkedAt).toLocaleString()}.` : '';
     }
 
     async function loadStatus() {
@@ -85,8 +142,8 @@
         renderChecks(await response.json());
       } catch (error) {
         intro.textContent = 'The public status endpoint could not be reached from this page.';
-        checkedAt.textContent = 'This does not by itself show the state of the scanner or an external AI provider.';
-        board.innerHTML = `<div class="vp-status-row"><div><h3>Status endpoint unavailable</h3><p>${escapeHtml(error.message)} Please retry later or report the issue through the contact route below.</p></div><span class="vp-status-badge unavailable">Unavailable</span></div>`;
+        checkedAt.textContent = 'This does not by itself reflect external AI provider availability.';
+        board.innerHTML = `<div class="vp-status-row"><div><h3>Status endpoint unavailable</h3><p>${escapeHtml(error.message)} Please retry shortly or contact support.</p></div><span class="vp-status-badge unavailable">Unavailable</span></div>`;
       } finally {
         refresh.disabled = false;
         refresh.textContent = 'Refresh status';

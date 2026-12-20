@@ -1,372 +1,134 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="canonical" href="https://www.verify-pulse.com/enterprise.html">
-    <meta property="og:url" content="https://www.verify-pulse.com/enterprise.html">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VerifyPulse Business | Enterprise API</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg: #ffffff;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --accent: #2563eb;
-            --gold: #d4af37;
-            --gold-light: rgba(212, 175, 55, 0.1);
-            --border: #e2e8f0;
-        }
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg);
-            color: var(--text-main);
-            margin: 0; padding: 0; line-height: 1.6;
-            background-image: 
-                linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
-            background-size: 40px 40px;
-            background-position: center top;
-        }
-        .header { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; border-bottom: 1px solid var(--border); background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
-        .logo { font-size: 22px; font-weight: 600; display: flex; align-items: center; gap: 8px; letter-spacing: -0.5px; }
-        .logo span { color: var(--accent); }
-        .back-btn { text-decoration: none; color: var(--text-muted); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: color 0.2s; }
-        .back-btn:hover { color: var(--text-main); }
-        
-        .hero { padding: 120px 20px 60px; text-align: center; max-width: 900px; margin: 0 auto; }
-        .hero-badge { display: inline-block; padding: 6px 16px; border: 1px solid var(--gold); background: var(--gold-light); color: #9a7b1b; border-radius: 30px; font-size: 13px; font-weight: 700; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px; }
-        .hero h1 { font-size: 56px; font-weight: 800; margin: 0 0 24px; line-height: 1.05; letter-spacing: -1.5px; }
-        .hero p { font-size: 19px; color: var(--text-muted); margin: 0 0 40px; font-weight: 400; max-width: 700px; margin-inline: auto; }
-        
-        .api-terminal {
-            background: #0f172a; border-radius: 16px; padding: 24px; text-align: left;
-            font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #f8fafc;
-            max-width: 650px; margin: 0 auto 80px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
-            border: 1px solid #1e293b; position: relative; overflow: hidden;
-        }
-        .api-header { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid #1e293b; padding-bottom: 16px; }
-        .dot { width: 12px; height: 12px; border-radius: 50%; }
-        .dot-r { background: #ef4444; } .dot-y { background: #f59e0b; } .dot-g { background: #22c55e; }
-        .typewriter-text { color: #a5b4fc; }
-        .val-str { color: #86efac; } .val-num { color: #fde047; } .key { color: #93c5fd; }
-        .cursor { display: inline-block; width: 8px; height: 16px; background: #fff; animation: blink 1s step-end infinite; vertical-align: middle; }
-        
-        .features { display: flex; gap: 30px; max-width: 1100px; margin: 0 auto 80px; flex-wrap: wrap; justify-content: center; padding: 0 20px; }
-        
-        .glow-card {
-            flex: 1; min-width: 300px; padding: 32px; background: #fff; border: 1px solid var(--border);
-            border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.03);
-            position: relative; overflow: hidden; transition: transform 0.3s ease;
-        }
-        .glow-card::before {
-            content: ""; position: absolute; top: var(--y, 0); left: var(--x, 0);
-            transform: translate(-50%, -50%); width: 450px; height: 450px;
-            background: radial-gradient(circle, rgba(37,99,235,0.25) 0%, rgba(37,99,235,0.05) 50%, transparent 70%);
-            filter: blur(15px);
-            opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1;
-        }
-        .glow-card.accent-glow::before {
-            background: radial-gradient(circle, rgba(37,99,235,0.4) 0%, rgba(37,99,235,0.1) 50%, transparent 70%);
-        }
-        .glow-card:hover { transform: translateY(-5px); border-color: var(--gold); }
-        .glow-card.accent-glow:hover { border-color: var(--accent); }
-        .glow-card:hover::before { opacity: 1; }
-        .card-content { position: relative; z-index: 2; }
-        
-        .feature-icon { font-size: 36px; margin-bottom: 24px; }
-        .glow-card h3 { font-size: 22px; margin: 0 0 12px; font-weight: 700; letter-spacing: -0.5px; }
-        .glow-card p { color: var(--text-muted); margin: 0; font-size: 16px; }
-        
-        .trust-banner {
-            background: rgba(255,255,255,0.8); backdrop-filter: blur(8px);
-            border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-            padding: 24px; text-align: center; color: var(--text-main); font-size: 15px;
-            display: flex; justify-content: center; align-items: center; gap: 40px; flex-wrap: wrap; margin-bottom: 80px; font-weight: 600;
-        }
-        
-        .pricing-title { text-align: center; font-size: 40px; margin: 0 0 60px; font-weight: 800; letter-spacing: -1px; }
-        .pricing-grid { display: flex; gap: 30px; max-width: 1200px; margin: 0 auto 100px; flex-wrap: wrap; justify-content: center; padding: 0 20px; }
-        
-        .price-card { padding: 48px 40px; display: flex; flex-direction: column; }
-        .price-card.popular { border: 2px solid var(--accent); box-shadow: 0 20px 40px rgba(37,99,235,0.1); }
-        .price-card.popular:hover { border-color: var(--accent); }
-        .price-card.popular::after {
-            content: 'ENTERPRISE PICK'; position: absolute; top: 20px; right: 20px;
-            background: var(--accent); color: white; font-size: 11px; font-weight: 800;
-            padding: 6px 12px; border-radius: 20px; letter-spacing: 1px; z-index: 2;
-        }
-        .tier-name { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 1.5px; margin-bottom: 12px; text-transform: uppercase; }
-        .price-card.popular .tier-name { color: var(--accent); }
-        .price { font-size: 48px; font-weight: 800; margin-bottom: 16px; color: var(--text-main); letter-spacing: -2px; }
-        .price span { font-size: 18px; color: var(--text-muted); font-weight: 500; letter-spacing: 0; }
-        .price-desc { color: var(--text-muted); font-size: 14px; margin-bottom: 30px; min-height: 48px; line-height: 1.5; }
-        
-        .feature-list { list-style: none; padding: 0; margin: 0 0 40px; flex-grow: 1; }
-        .feature-list li { margin-bottom: 18px; display: flex; align-items: flex-start; gap: 12px; font-size: 14px; font-weight: 500; color: #334155; line-height: 1.4; }
-        .check { color: var(--gold); font-weight: 800; font-size: 18px; line-height: 1.1; }
-        .price-card.popular .check { color: var(--accent); }
-        
-        .btn { padding: 18px; border-radius: 12px; font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; transition: all 0.2s; display: block; border: none; }
-        .btn-outline { background: #f8fafc; color: var(--text-main); border: 2px solid var(--border); }
-        .btn-outline:hover { border-color: var(--gold); background: #fff; box-shadow: 0 10px 20px rgba(212,175,55,0.15); }
-        .btn-fill { background: var(--accent); color: white; box-shadow: 0 10px 20px rgba(37,99,235,0.2); }
-        .btn-fill:hover { background: #1d4ed8; transform: translateY(-2px); box-shadow: 0 15px 25px rgba(37,99,235,0.3); }
-        
-        /* Modal Form Styles */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s;
-        }
-        .modal-overlay.active { opacity: 1; pointer-events: auto; }
-        .modal-content {
-            background: #fff; width: 100%; max-width: 500px; padding: 40px;
-            border-radius: 24px; box-shadow: 0 25px 50px rgba(0,0,0,0.2);
-            transform: translateY(20px) scale(0.95); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            position: relative;
-        }
-        .modal-overlay.active .modal-content { transform: translateY(0) scale(1); }
-        .close-btn { position: absolute; top: 20px; right: 24px; font-size: 24px; cursor: pointer; color: var(--text-muted); }
-        .modal-content h3 { font-size: 24px; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.5px; }
-        .modal-content p { color: var(--text-muted); margin: 0 0 24px; font-size: 15px; }
-        .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; }
-        .form-control { width: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; font-size: 15px; font-family: 'Inter', sans-serif; transition: border-color 0.2s; box-sizing: border-box; }
-        .form-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(37,99,235,0.1); }
-        .success-msg { display: none; text-align: center; color: #059669; font-weight: 600; padding: 20px; background: #d1fae5; border-radius: 12px; }
-        
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes blink { 50% { opacity: 0; } }
-        .animate-fade-up { animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-        .delay-1 { animation-delay: 0.15s; } .delay-2 { animation-delay: 0.3s; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="VerifyPulse Enterprise B2B Brand Protection RADAR for Indian Banks, NBFCs, and FinTechs: 5-gate lookalike triage, single-tenant VERIFY-LOCK isolation, and controlled pilot onboarding.">
+  <link rel="canonical" href="https://www.verify-pulse.com/enterprise.html">
+  <meta property="og:title" content="Enterprise Brand Defense | VerifyPulse RADAR">
+  <meta property="og:description" content="Institutional external brand protection, lookalike domain triage, and controlled pilot architecture for Indian FinTechs, NBFCs, and Banks.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.verify-pulse.com/enterprise.html">
+  <link rel="icon" type="image/png" href="shield_logo_dark_256.png">
+  <title>Enterprise Brand Defense | VerifyPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="trust-center.css">
 </head>
 <body>
-    <header class="header">
-        <div class="logo">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent); transform: translateY(-2px);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            <span style="color: var(--text-main);">VerifyPulse</span><span style="font-weight: 500; font-size: 14px; color: var(--text-muted); margin-left: 6px; padding-left: 6px; border-left: 2px solid var(--border);">Business</span>
-        </div>
-        <a href="index.html" class="back-btn">&larr; Back to Free Scanner</a>
-    </header>
+  <header class="vp-nav">
+    <div class="vp-shell vp-nav-row">
+      <a class="vp-brand" href="/">
+        <img src="shield_logo_dark_256.png" alt="VerifyPulse">
+        <span>VerifyPulse</span>
+      </a>
+      <nav class="vp-nav-links" aria-label="Primary navigation">
+        <a href="enterprise.html" aria-current="page">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html">API Docs</a>
+        <a href="trust.html">Trust Center</a>
+        <a href="risk-management.html">Risk Management</a>
+        <a href="status.html">Status</a>
+        <a href="/" class="vp-nav-cta">Open RADAR Console &rarr;</a>
+      </nav>
+    </div>
+  </header>
 
-    <section class="hero animate-fade-up">
-        <div class="hero-badge">Built for System Integrators &amp; Government IT</div>
-        <h1>Enterprise-Grade Fraud<br>Prevention API.</h1>
-        <p>Plug our Deep-AI Threat Intelligence into your ERP, Citizen Portals, and Payment Gateways in under 5 minutes with zero latency.</p>
+  <section class="vp-hero">
+    <div class="vp-shell">
+      <span class="vp-eyebrow">Built for Indian Banks, NBFCs &amp; FinTechs</span>
+      <h1>Institutional brand defense, built on verifiable infrastructure proof.</h1>
+      <p>VerifyPulse RADAR helps security and fraud teams uncover unauthorized lookalike domains, free-hosting impersonation pages, and rogue loan APK hosts before customer trust is harmed.</p>
+      <div class="vp-hero-actions">
+        <a class="vp-button" href="pilot.html">Request Controlled Pilot &rarr;</a>
+        <a class="vp-button secondary" href="/">Launch RADAR Console</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="vp-shell vp-main">
+    <section class="vp-section">
+      <h2>Core enterprise capabilities</h2>
+      <p class="vp-subcopy">Designed specifically for BFSI external threat teams that value precision, clear evidence, and full officer control over noisy alerts.</p>
+      <div class="vp-grid three">
+        <article class="vp-card">
+          <div class="vp-icon">01</div>
+          <h3>4-Channel Live Discovery</h3>
+          <p>Combines curated threat feeds, 58 Indian BFSI DNS patterns via Google DoH, live free-hosting PaaS checks (Vercel, Netlify, Pages.dev, Firebase, GitHub Pages), and public Certificate Transparency logs (crt.sh).</p>
+        </article>
+        <article class="vp-card">
+          <div class="vp-icon">02</div>
+          <h3>5-Gate Zero-False-Positive Firewall</h3>
+          <p>Separates confirmed impersonators (`&gt;= 90%` proof) from unrelated overseas businesses, parked domain brokers, and officer-approved bank infrastructure using redirect, mail, and mobile-cloaking checks.</p>
+        </article>
+        <article class="vp-card">
+          <div class="vp-icon">03</div>
+          <h3>Sec 66D Drafts &amp; Visual Proof</h3>
+          <p>Maps active nameservers to RFC 2142 registrar abuse desks, captures side-by-side cloud screenshots on open pages, and prepares SHA-256 sealed IT Act Section 66D notices for officer review and filing.</p>
+        </article>
+      </div>
     </section>
 
-    <section class="api-terminal animate-fade-up delay-1">
-        <div class="api-header">
-            <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
-            <span style="margin-left:auto; color:#64748b; font-size: 12px;">POST https://api.verify-pulse.com/v1/scan</span>
-        </div>
-        <div id="typewriter">
-            <span class="typewriter-text">> Initializing Request...</span><br>
-            <span class="typewriter-text">> Analyzing Transaction Hash...</span><br>
-        </div>
+    <section class="vp-section">
+      <h2>Single-tenant governance &amp; API integration</h2>
+      <div class="vp-grid two">
+        <article class="vp-card">
+          <h3>VERIFY-LOCK Authority Controls</h3>
+          <p>Every institutional workspace uses SHA-256 server-hashed keys, corporate-email MX verification on onboarding, and single-tenant locking so whitelists, analyst notes, and evidence remain strictly separated.</p>
+        </article>
+        <article class="vp-card">
+          <h3>Controlled URL-Scan &amp; Case APIs</h3>
+          <p>Integrate your SOC or fraud triage desk cleanly using scoped API credentials (`/api/v1/scan` and `/api/brand-protection/*`), Upstash KV state persistence, and State-Change Watchdog alerts.</p>
+        </article>
+      </div>
     </section>
 
-    <section class="features animate-fade-up delay-2">
-        <div class="glow-card">
-            <div class="card-content">
-                <div class="feature-icon">&#127760;</div>
-                <h3>Real-Time Threat Map</h3>
-                <p>Access our global database of Zero-Day scams, phishing URLs, and fraudulent network IPs updated every millisecond.</p>
-            </div>
-        </div>
-        <div class="glow-card accent-glow">
-            <div class="card-content">
-                <div class="feature-icon">&#128111;</div>
-                <h3>PayGuard&trade; Firewall</h3>
-                <p>Intercepts NEFT/IMPS transactions before they leave your gateway. The ultimate defense against financial fraud.</p>
-            </div>
-        </div>
-        <div class="glow-card">
-            <div class="card-content">
-                <div class="feature-icon">&#9889;</div>
-                <h3>Plug-and-Play Partner API</h3>
-                <p>Designed for System Integrators. Bundle our AI-Security into your Govt Tenders and Enterprise Portals effortlessly.</p>
-            </div>
-        </div>
+    <section class="vp-section">
+      <h2>Controlled Pilot &amp; Commercial Onboarding</h2>
+      <p class="vp-subcopy">Enterprise engagements begin with a focused controlled pilot scoped around your institution's official domains, active lookalike surface, and takedown workflow.</p>
+      <div class="vp-table-wrap">
+        <table class="vp-table">
+          <thead>
+            <tr>
+              <th>Engagement Stage</th>
+              <th>What Is Provisioned</th>
+              <th>Security &amp; Governance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Controlled Pilot</strong></td>
+              <td>Scoped VERIFY-LOCK Authority Key, official whitelist calibration, 4-channel RADAR scans, and sample visual/DNS dossiers.</td>
+              <td>Corporate email MX verification, tab-scoped session storage, and transparent scan health telemetry.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Institutional Deployment</strong></td>
+              <td>Dedicated tenant monitoring, custom official brand root mapping, takedown draft exports, and SOC API routing.</td>
+              <td>Isolated tenant key permissions, SSRF guardrails, and full audit trail persistence in Upstash KV.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="vp-note">
+        <strong>Start a controlled pilot briefing:</strong> Write from your corporate email to <a href="mailto:Founder@verify-pulse.com?subject=VerifyPulse%20Enterprise%20Pilot%20Enquiry">Founder@verify-pulse.com</a> or submit a verified onboarding request at <a href="/">verify-pulse.com</a>.
+      </div>
     </section>
+  </main>
 
-    <div class="trust-banner animate-fade-up delay-2">
-        <div>&#128274; AWS Mumbai (Data Localization)</div>
-        <div>&#128220; ISO 27001, SOC2 &amp; CERT-In Audit Ready</div>
-        <div>&#9889; 12ms API Latency</div>
-        <div>&#9989; 99.99% SLA</div>
+  <footer class="vp-footer">
+    <div class="vp-shell vp-footer-inner">
+      <span>&copy; 2026 VerifyPulse &middot; Enterprise Brand Protection &amp; External Threat Intelligence.</span>
+      <nav aria-label="Footer navigation">
+        <a href="/">RADAR Console</a>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="pilot.html">Pilot</a>
+        <a href="docs.html">API Docs</a>
+        <a href="trust.html">Trust Center</a>
+        <a href="risk-management.html">Risk Management</a>
+        <a href="status.html">Status</a>
+      </nav>
     </div>
-
-    <h2 class="pricing-title animate-fade-up">Transparent Licensing</h2>
-    <div class="pricing-grid animate-fade-up delay-1">
-        
-        <!-- TIER 1 -->
-        <div class="glow-card price-card">
-            <div class="card-content">
-                <div class="tier-name">Standard</div>
-                <div class="price">&#8377;25,000<span> / mo</span></div>
-                <div class="price-desc">For small companies and testing phase protecting core platforms.</div>
-                <ul class="feature-list">
-                    <li><span class="check">&#10003;</span> 2,50,000 API Scans</li>
-                    <li><span class="check">&#10003;</span> 5,000 Live Deep-AI Scans</li>
-                    <li><span class="check">&#10003;</span> Standard Heuristic Engine</li>
-                </ul>
-                <button onclick="openModal()" class="btn btn-outline w-full" style="width:100%">Join Controlled Pilot</button>
-            </div>
-        </div>
-
-        <!-- TIER 2 -->
-        <div class="glow-card price-card popular accent-glow">
-            <div class="card-content">
-                <div class="tier-name">Pro</div>
-                <div class="price">&#8377;99,000<span> / mo</span></div>
-                <div class="price-desc">The sweet spot for Medium-to-Large Enterprises &amp; SIs.</div>
-                <ul class="feature-list">
-                    <li><span class="check">&#10003;</span> 10,00,000 API Scans</li>
-                    <li><span class="check">&#10003;</span> 25,000 Live Deep-AI Scans</li>
-                    <li><span class="check">&#10003;</span> Zero-Day Brand Monitoring</li>
-                    <li><span class="check">&#10003;</span> Scam Syndicate Graph &amp; Takedowns</li>
-                    <li><span class="check">&#10003;</span> App-Shield SDK &amp; Co-Pilot Dashboard</li>
-                </ul>
-                <button onclick="openModal()" class="btn btn-fill w-full" style="width:100%">Join Controlled Pilot</button>
-            </div>
-        </div>
-
-        <!-- TIER 3 -->
-        <div class="glow-card price-card">
-            <div class="card-content">
-                <div class="tier-name">Ultra</div>
-                <div class="price">&#8377;1,99,000<span> / mo</span></div>
-                <div class="price-desc">For Massive Banks, Telecoms, Unicorns &amp; Govt Deployments.</div>
-                <ul class="feature-list">
-                    <li><span class="check">&#10003;</span> Everything in Pro, plus:</li>
-                    <li><span class="check">&#10003;</span> 50,00,000 API Scans &amp; 50k Deep-AI</li>
-                    <li><span class="check">&#10003;</span> Unlimited Brand Portfolio Recon (CT Logs)</li>
-                    <li><span class="check">&#10003;</span> Tenant Custom Rule Engine &amp; Air-Gapped Docker</li>
-                    <li><span class="check">&#10003;</span> Contractual 24/7 P1 SLA (&lt;15m Response Bridge)</li>
-                </ul>
-                <button onclick="openModal()" class="btn btn-outline w-full" style="width:100%">Join Controlled Pilot</button>
-            </div>
-        </div>
-    </div>
-    <!-- Tier 4: Custom Enterprise -->
-    <div class="glow-card" style="margin-top: 40px; border-color: rgba(255,255,255,0.15); background: rgba(30, 41, 59, 0.4);">
-        <div class="card-content" style="padding: 30px;">
-            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px;">
-                <div style="flex: 1; min-width: 300px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <h3 style="font-size: 24px; font-weight: 700; color: white; margin: 0;">Tier 4: Enterprise Custom</h3>
-                        <span style="font-size: 13px; color: var(--accent); background: rgba(56,189,248,0.1); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(56,189,248,0.2);">Integration Partner</span>
-                    </div>
-                    <p style="color: var(--text-muted); font-size: 14px; margin-top: 8px;">For Software Agencies, ERP Developers, and Tech Startups building high-volume security features.</p>
-                </div>
-                <div style="text-align: right;">
-                    <div class="price" style="font-size: 28px; margin-bottom: 5px;">Custom Pricing</div>
-                    <button onclick="openModal()" class="btn btn-primary">Let's Talk</button>
-                </div>
-            </div>
-            <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px;">
-                <ul class="feature-list" style="margin: 0;">
-                    <li><span class="check" style="color:var(--accent);">&#10003;</span> <strong style="color:white;">Tailored API Limits:</strong> Pay-as-you-go volume (Start small, scale big).</li>
-                    <li><span class="check" style="color:var(--accent);">&#10003;</span> <strong style="color:white;">VIP Tech Support:</strong> Direct Slack channel with our core engineers.</li>
-                </ul>
-                <ul class="feature-list" style="margin: 0;">
-                    <li><span class="check" style="color:var(--accent);">&#10003;</span> <strong style="color:white;">Install on Your Servers:</strong> 100% private On-Premise installation for Banks &amp; Govt.</li>
-                    <li><span class="check" style="color:var(--accent);">&#10003;</span> <strong style="color:white;">Partner Margins:</strong> Revenue share when you bundle us in your client software.</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- API Request Modal -->
-    <div id="apiModal" class="modal-overlay" onclick="closeModal(event)">
-        <div class="modal-content" onclick="event.stopPropagation()">
-            <span class="close-btn" onclick="closeModal()">&times;</span>
-            <div id="formContainer">
-                <h3>Request Enterprise API Keys</h3>
-                <p>Get instant sandbox access and technical documentation.</p>
-                <form onsubmit="submitForm(event)">
-                    <div class="form-group">
-                        <label>Company Name</label>
-                        <input type="text" class="form-control" placeholder="e.g. Global Tech Ltd." required>
-                    </div>
-                    <div class="form-group">
-                        <label>Work Email</label>
-                        <input type="email" class="form-control" placeholder="ceo@company.com" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Deployment Type</label>
-                        <select class="form-control" required>
-                            <option value="">Select Use Case...</option>
-                            <option>System Integrator / Partner</option>
-                            <option>Government / Public Sector</option>
-                            <option>Banking / FinTech</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn btn-fill" style="width:100%">Generate Secure Keys &amp; Join Controlled Pilot</button>
-                </form>
-            </div>
-            <div id="successContainer" class="success-msg">
-                <div style="font-size: 40px; margin-bottom: 10px;">&#128274;</div>
-                <h3 style="color: #059669; font-size: 20px;">Request Encrypted &amp; Sent</h3>
-                <p style="color: #065f46; margin: 0; font-size: 14px;">Our engineering team will provision your API sandbox environment and contact you shortly.</p>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // Hover Glow Effect
-        document.querySelectorAll('.glow-card').forEach(card => {
-            card.addEventListener('mousemove', e => {
-                const rect = card.getBoundingClientRect();
-                card.style.setProperty('--x', (e.clientX - rect.left) + 'px');
-                card.style.setProperty('--y', (e.clientY - rect.top) + 'px');
-            });
-        });
-
-        // Typewriter Effect
-        const term = document.getElementById('typewriter');
-        const lines = [
-            '<span class="key">"status"</span>: <span class="val-str">"success"</span>,',
-            '<span class="key">"threat_level"</span>: <span class="val-num">0.98</span>,',
-            '<span class="key">"action"</span>: <span class="val-str">"BLOCK_TRANSACTION"</span>,',
-            '<span class="key">"reason"</span>: <span class="val-str">"Known Mule Account / Phishing Signature"</span>'
-        ];
-        
-        setTimeout(() => {
-            term.innerHTML = '{\n';
-            let i = 0;
-            const interval = setInterval(() => {
-                if(i < lines.length) {
-                    term.innerHTML += '  ' + lines[i] + '\n';
-                    i++;
-                } else {
-                    term.innerHTML += '}<span class="cursor"></span>';
-                    clearInterval(interval);
-                }
-            }, 600);
-        }, 1500);
-
-        // Modal Logic
-        function openModal() {
-            document.getElementById('apiModal').classList.add('active');
-        }
-        function closeModal(e) {
-            document.getElementById('apiModal').classList.remove('active');
-            setTimeout(() => {
-                document.getElementById('formContainer').style.display = 'block';
-                document.getElementById('successContainer').style.display = 'none';
-            }, 300);
-        }
-        function submitForm(e) {
-            e.preventDefault();
-            document.getElementById('formContainer').style.display = 'none';
-            document.getElementById('successContainer').style.display = 'block';
-        }
-    </script>
+  </footer>
 </body>
 </html>
