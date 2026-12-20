@@ -118,6 +118,10 @@
     {
       "source": "/api/brand-protection/access-requests",
       "destination": "/api/brand_protection_api?action=access-requests"
+    },
+    {
+      "source": "/api/brand-protection/visual-inspect",
+      "destination": "/api/brand_protection_api?action=visual-inspect"
     }
   ],
   "crons": [

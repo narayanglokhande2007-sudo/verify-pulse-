@@ -2046,6 +2046,183 @@ export async function handleAccessRequestsEndpoint(req, res) {
     });
 }
 
+function decodeBasicHtmlTitle(raw) {
+    return String(raw || '')
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function isPrivateIpv4(ip) {
+    const parts = String(ip || '').trim().split('.').map(Number);
+    if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+    const [a, b] = parts;
+    return (
+        a === 0 || a === 10 || a === 127 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127) ||
+        a >= 224
+    );
+}
+
+async function isPublicVisualHostSafe(hostname) {
+    const h = String(hostname || '').trim().toLowerCase();
+    if (!/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h)) return false;
+    if (h === 'localhost' || h === 'localhost.localdomain' || /\.(local|internal|localhost|arpa)$/.test(h)) return false;
+    const aRecords = await fetchDohAnswers(h, 'A', 2400);
+    const ips = aRecords.filter(r => r.type === 1 && r.data).map(r => String(r.data).trim());
+    if (ips.length === 0) return false;
+    return ips.every(ip => !isPrivateIpv4(ip));
+}
+
+async function inspectUrlOnCloud(targetHost) {
+    const out = { ok: false, http_code: 0, final_url: `https://${targetHost}/`, final_host: targetHost, title: '', snippet: '', captcha_blocked: false };
+    try {
+        const res = await fetch(`https://${targetHost}/`, {
+            method: 'GET',
+            redirect: 'follow',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+            },
+            signal: AbortSignal.timeout(4500)
+        });
+        out.http_code = res.status || 0;
+        out.final_url = res.url || out.final_url;
+        try {
+            out.final_host = new URL(out.final_url).hostname.toLowerCase();
+        } catch {}
+        const rawText = await res.text().catch(() => '');
+        const bodySlice = rawText.slice(0, 24000);
+        out.snippet = bodySlice;
+        const tm = bodySlice.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        if (tm && tm[1]) {
+            const cleanTitle = decodeBasicHtmlTitle(tm[1]);
+            out.title = cleanTitle.length > 120 ? `${cleanTitle.slice(0, 120)}...` : cleanTitle;
+        }
+        const checkLower = `${out.title} ${bodySlice}`.toLowerCase();
+        if (/verify you are human|just a moment|cf-turnstile|g-recaptcha|hcaptcha|attention required! \| cloudflare|ddos-guard|robot or human/.test(checkLower)) {
+            out.captcha_blocked = true;
+        }
+        out.ok = out.http_code > 0;
+    } catch {}
+    return out;
+}
+
+export async function handleVisualInspectEndpoint(req, res) {
+    const rl = enforceRateLimit(req, { scope: 'b2b:visual_inspect', limit: 20, windowMs: 60 * 1000 });
+    if (!rl.allowed) {
+        return res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many visual inspections. Please wait a minute and try again.' });
+    }
+    const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
+    const dom = String(body.domain || '').trim().toLowerCase();
+    const brandRaw = String(body.brand || 'navi').trim();
+    const explicitOfficial = String(body.officialDomain || '').trim().toLowerCase();
+
+    if (!dom || !(await isPublicVisualHostSafe(dom))) {
+        return res.status(400).json({ error: 'INVALID_OR_PRIVATE_DOMAIN', message: 'Domain must resolve to a public internet IP before inspection.' });
+    }
+
+    const slugs = extractBrandRoots(brandRaw);
+    const primary = slugs[0] || 'navi';
+    const customWhitelist = await loadTenantWhitelistDomains(primary);
+    const officialDom = explicitOfficial || getOfficialReferenceHost(primary);
+    const officialSafe = await isPublicVisualHostSafe(officialDom);
+
+    const [suspectInspect, officialInspect] = await Promise.all([
+        inspectUrlOnCloud(dom),
+        officialSafe ? inspectUrlOnCloud(officialDom) : Promise.resolve({ ok: false, http_code: 0, final_url: `https://${officialDom}/`, final_host: officialDom, title: '', snippet: '', captcha_blocked: false })
+    ]);
+
+    const lowerText = `${suspectInspect.title} ${suspectInspect.snippet}`.toLowerCase();
+    const finalHost = String(suspectInspect.final_host || dom).toLowerCase();
+    const highlights = [];
+    if (suspectInspect.http_code > 0) {
+        highlights.push(`HTTP Status: ${suspectInspect.http_code} -> Final URL: ${suspectInspect.final_url}`);
+    } else {
+        highlights.push('Target web server did not return an HTTP response within 4.5s.');
+    }
+    if (suspectInspect.title) highlights.push(`Visible Page Title: "${suspectInspect.title}"`);
+
+    const brandMention = slugs.some(s => s.length >= 2 && lowerText.includes(s.toLowerCase()));
+    const indiaBfsiLure = /\b(loan|instant loan|personal loan|kyc|yono|credit card|apply now|disbursal|otp|aadhaar|pan card|download apk|netbanking|verify account|rbi|nbfc|cibil|ifsc)\b/.test(lowerText);
+    const sensitiveForm = /<input[^>]+type=["']?(password|tel)|enter otp|aadhaar|pan number/.test(lowerText);
+    const apkMention = /\.apk\b|download\s+apk|android\s+app/.test(lowerText);
+    const isParkedHtml = /domain is for sale|buy this domain|hugedomains|afternic|sedo domain|dan\.com|parkingcrew|domain parked|parked free|courtesy of godaddy/.test(lowerText);
+    const isForeignLender = /student loan refinance|federal student|social security number|\bfdic\b|401k|earnest\.com|navient/.test(lowerText);
+
+    let verdict = 'NEEDS_MANUAL_CHECK';
+    let confidence = 65;
+    let summary = 'Live HTML & redirect audit completed on cloud (for live PNG browser screenshots, use local staging).';
+
+    if (suspectInspect.captcha_blocked) {
+        verdict = 'NEEDS_MANUAL_CHECK';
+        confidence = 50;
+        highlights.push('Anti-bot / Verify-you-are-human gate encountered; automated inspection stopped respectfully.');
+        summary = 'Protected by anti-bot verification gate — manual analyst review needed (no CAPTCHA bypass attempted).';
+    } else if (finalHost && isOfficialBrandAsset(finalHost, slugs, customWhitelist)) {
+        verdict = 'CONFIRMED_SAFE_OFFICIAL';
+        confidence = 96;
+        highlights.push(`Destination redirected cleanly to verified official asset (${finalHost}).`);
+        summary = `Redirected cleanly to verified official brand host (${finalHost}).`;
+    } else if (isParkedHtml) {
+        verdict = 'CONFIRMED_SAFE_UNRELATED';
+        confidence = 93;
+        highlights.push('Parked / For-Sale broker marketplace page detected with zero brand impersonation.');
+        summary = 'Cloud audit saw a domain-broker for-sale page, not an active scam portal.';
+    } else if (isForeignLender || (finalHost && finalHost !== dom && /earnest\.com|navient/.test(finalHost))) {
+        verdict = 'CONFIRMED_SAFE_UNRELATED';
+        confidence = 94;
+        highlights.push(`Different regulated business entity detected on final destination (${finalHost}).`);
+        summary = `Cloud audit saw a legitimate non-target business entity (${finalHost}), not an Indian BFSI scam.`;
+    } else if (suspectInspect.http_code >= 200 && suspectInspect.http_code < 300 && brandMention && (indiaBfsiLure || sensitiveForm || apkMention)) {
+        verdict = 'CONFIRMED_SCAM';
+        confidence = 94;
+        if (brandMention) highlights.push(`Impersonation Proof: Page displays '${primary}' brand identity keywords.`);
+        if (indiaBfsiLure) highlights.push('Financial Lure Proof: KYC / Loan / OTP / NBFC triggers visible in live HTML.');
+        if (sensitiveForm) highlights.push('Credential Harvest Proof: Password/OTP/PAN input fields visible.');
+        if (apkMention) highlights.push('Rogue APK Proof: Direct Android APK download lure visible.');
+        summary = `High-confidence scam proof: Live page displays '${primary}' branding alongside Indian financial lure content.`;
+    } else if (suspectInspect.http_code === 404) {
+        highlights.push('Web server returned HTTP 404 (no public landing page displayed). Check MX/SPF mail proof.');
+        summary = 'Web server showed HTTP 404 — rely on unauthorized MX/SPF mail proof before takedown.';
+    }
+    highlights.push('Note: Full PNG image capture requires local Edge staging runtime; cloud completed live HTML & redirect verification.');
+
+    return res.status(200).json({
+        domain: dom,
+        official_domain: officialDom,
+        brand: primary,
+        verdict,
+        confidence,
+        captcha_blocked: suspectInspect.captcha_blocked,
+        cloud_audit_only: true,
+        summary,
+        captured_at: new Date().toISOString(),
+        suspect: {
+            url: `https://${dom}/`,
+            final_url: suspectInspect.final_url,
+            final_host: finalHost,
+            http_status: suspectInspect.http_code,
+            title: suspectInspect.title,
+            screenshot_url: null,
+            highlights
+        },
+        official: {
+            domain: officialDom,
+            final_url: officialInspect.final_url,
+            http_status: officialInspect.http_code,
+            title: officialInspect.title,
+            screenshot_url: null
+        }
+    });
+}
+
 export async function verifyAuthorityKeyEndpoint(req, res) {
     if (!req._b2bAuth?.isAuthenticated) {
         return res.status(401).json({
@@ -2208,6 +2385,9 @@ export default async function handler(req, res) {
 
     if (queryAction === 'access-requests' || path.includes('/access-requests')) {
         return handleAccessRequestsEndpoint(req, res);
+    }
+    if (req.method === 'POST' && (queryAction === 'visual-inspect' || path.includes('/visual-inspect'))) {
+        return handleVisualInspectEndpoint(req, res);
     }
     if (queryAction === 'whitelist' || path.includes('/whitelist')) {
         return handleTenantWhitelist(req, res);

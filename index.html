@@ -6677,24 +6677,30 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             }
 
             const off = res.official || {};
+            const cleanOffTitle = off.title ? String(off.title).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'") : '';
             if (offMeta) {
-                offMeta.innerText = `${off.domain || res.official_domain || '-'} · HTTP ${off.http_status || 0}${off.title ? ` · "${off.title}"` : ''}`;
+                offMeta.innerText = `${off.domain || res.official_domain || '-'} · HTTP ${off.http_status || 0}${cleanOffTitle ? ` · "${cleanOffTitle}"` : ''}`;
             }
             if (offShotBox) {
                 offShotBox.innerHTML = off.screenshot_url
                     ? `<img src="${escapeHtml(off.screenshot_url)}" alt="Official domain screenshot" style="width: 100%; height: auto; display: block;" />`
-                    : `<div style="padding: 18px; text-align: center;">Screenshot unavailable (HTTP ${Number(off.http_status || 0)})</div>`;
+                    : (res.cloud_audit_only
+                        ? `<div style="padding: 18px; text-align: center; color: #334155;">Live HTTP ${Number(off.http_status || 0)} verified on cloud.<br><span style="font-size: 11px; color: #64748b;">PNG screenshot runs on local Edge staging server only.</span></div>`
+                        : `<div style="padding: 18px; text-align: center;">Screenshot unavailable (HTTP ${Number(off.http_status || 0)})</div>`);
             }
 
             const sus = res.suspect || {};
+            const cleanSusTitle = sus.title ? String(sus.title).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'") : '';
             if (susMeta) {
-                susMeta.innerText = `${sus.url || res.domain || '-'} -> ${sus.final_url || '-'} · HTTP ${sus.http_status || 0}${sus.title ? ` · "${sus.title}"` : ''}`;
+                susMeta.innerText = `${sus.url || res.domain || '-'} -> ${sus.final_url || '-'} · HTTP ${sus.http_status || 0}${cleanSusTitle ? ` · "${cleanSusTitle}"` : ''}`;
             }
             if (susShotBox) {
                 if (res.captcha_blocked) {
                     susShotBox.innerHTML = '<div style="padding: 18px; text-align: center; color: #92400e;">Human verification / anti-bot check active — screenshot capture stopped respectfully.</div>';
                 } else if (sus.screenshot_url) {
                     susShotBox.innerHTML = `<img src="${escapeHtml(sus.screenshot_url)}" alt="Suspect domain screenshot" style="width: 100%; height: auto; display: block;" />`;
+                } else if (res.cloud_audit_only) {
+                    susShotBox.innerHTML = `<div style="padding: 18px; text-align: center; color: #334155;">Live HTTP ${Number(sus.http_status || 0)} &amp; HTML audit completed.<br><span style="font-size: 11px; color: #64748b;">PNG screenshot runs on local Edge staging server only.</span></div>`;
                 } else {
                     susShotBox.innerHTML = `<div style="padding: 18px; text-align: center;">No active screen rendered (HTTP ${Number(sus.http_status || 0)})</div>`;
                 }
@@ -6740,10 +6746,12 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                         officialDomain: (brandData && brandData.officialDomain) || ''
                     })
                 });
-                const data = await resp.json();
-                if (!resp.ok || data.error) {
+                const rawText = await resp.text();
+                let data = null;
+                try { data = rawText ? JSON.parse(rawText) : null; } catch (parseErr) { data = null; }
+                if (!resp.ok || !data || data.error) {
                     if (badge) { badge.className = 'metric-pill amber'; badge.innerText = 'INSPECTION UNAVAILABLE'; }
-                    if (sumEl) sumEl.innerText = data.message || 'Visual screenshot service is available on local staging runtime only.';
+                    if (sumEl) sumEl.innerText = (data && data.message) || `Visual screenshot service unavailable (HTTP ${resp.status}). Use local staging for Edge PNG capture.`;
                     return;
                 }
                 visualProofCache[String(item.domain).toLowerCase()] = data;
