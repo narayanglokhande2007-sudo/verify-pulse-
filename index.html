@@ -4100,19 +4100,211 @@
             pointer-events: none;
         }
 
-        .vp-front-clear-logo {
+        .vp-front-shield-core {
             position: relative;
             z-index: 2;
             width: 325px;
             height: 325px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-origin: 50% 50%;
+            will-change: transform;
+            animation: vpShieldBlockRecoil 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+
+        .vp-front-clear-logo {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
             object-fit: contain;
             mix-blend-mode: multiply;
             pointer-events: none;
             user-select: none;
         }
 
+        .vp-shield-fx-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .vp-threat-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 4;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .vp-shield-shockwave-outer {
+            transform-box: view-box;
+            transform-origin: 50% 49%;
+            opacity: 0;
+            animation: vpShockwaveOuter 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+
+        .vp-shield-shockwave-inner {
+            transform-box: view-box;
+            transform-origin: 50% 49%;
+            opacity: 0;
+            animation: vpShockwaveInner 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+
+        .vp-shield-perimeter-flash {
+            opacity: 0;
+            animation: vpPerimeterFlash 3.8s ease-out infinite;
+        }
+
+        .vp-shield-circuit-pulse {
+            opacity: 0;
+            animation: vpCircuitActivate 3.8s ease-out infinite;
+        }
+
+        .vp-shield-impact-spark {
+            transform-box: fill-box;
+            transform-origin: center;
+            opacity: 0;
+            animation: vpImpactSpark 3.8s ease-out infinite;
+        }
+
+        .vp-threat-packet-group {
+            opacity: 0;
+            will-change: transform, opacity;
+            animation: vpThreatIncoming 3.8s linear infinite;
+        }
+
+        .vp-threat-deflect-frag {
+            transform-box: fill-box;
+            transform-origin: center;
+            opacity: 0;
+            will-change: transform, opacity;
+            animation: vpThreatDeflect 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+
+        .vp-shatter-p {
+            transform-box: fill-box;
+            transform-origin: center;
+            opacity: 0;
+            will-change: transform, opacity;
+        }
+
+        .vp-shatter-p.p1 { animation: vpShatter1 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+        .vp-shatter-p.p2 { animation: vpShatter2 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+        .vp-shatter-p.p3 { animation: vpShatter3 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+        .vp-shatter-p.p4 { animation: vpShatter4 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+        .vp-shatter-p.p5 { animation: vpShatter5 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+
+        @keyframes vpThreatIncoming {
+            0%, 4% { transform: translate(26px, -24px); opacity: 0; }
+            9% { transform: translate(23px, -21px); opacity: 1; }
+            24% { transform: translate(11px, -10px); opacity: 1; }
+            33.5% { transform: translate(0.5px, -0.5px); opacity: 1; }
+            34.5%, 100% { transform: translate(0px, 0px); opacity: 0; }
+        }
+
+        @keyframes vpShieldBlockRecoil {
+            0%, 33% { transform: translate3d(0, 0, 0) scale(1); }
+            35.5% { transform: translate3d(-4px, 2.5px, 0) scale(0.982); }
+            40.5% { transform: translate3d(1.5px, -1px, 0) scale(1.016); }
+            48%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+        }
+
+        @keyframes vpShockwaveOuter {
+            0%, 33% { transform: scale(1); opacity: 0; }
+            35% { transform: scale(1.02); opacity: 0.92; }
+            50% { transform: scale(1.18); opacity: 0.36; }
+            64%, 100% { transform: scale(1.28); opacity: 0; }
+        }
+
+        @keyframes vpShockwaveInner {
+            0%, 33.5% { transform: scale(1); opacity: 0; }
+            37% { transform: scale(1.03); opacity: 0.85; }
+            58%, 100% { transform: scale(1.17); opacity: 0; }
+        }
+
+        @keyframes vpPerimeterFlash {
+            0%, 33% { opacity: 0; }
+            35.5% { opacity: 0.95; }
+            46% { opacity: 0.42; }
+            58%, 100% { opacity: 0; }
+        }
+
+        @keyframes vpCircuitActivate {
+            0%, 33% { opacity: 0; }
+            36% { opacity: 0.95; }
+            44% { opacity: 0.82; }
+            56%, 100% { opacity: 0; }
+        }
+
+        @keyframes vpImpactSpark {
+            0%, 33% { transform: scale(0.2); opacity: 0; }
+            35% { transform: scale(1.35); opacity: 1; }
+            44% { transform: scale(2.1); opacity: 0.25; }
+            50%, 100% { transform: scale(2.4); opacity: 0; }
+        }
+
+        @keyframes vpThreatDeflect {
+            0%, 33.5% { transform: translate(0, 0) rotate(0deg) scale(0.4); opacity: 0; }
+            35.5% { transform: translate(3px, -3px) rotate(25deg) scale(1); opacity: 1; }
+            52% { transform: translate(15px, -13px) rotate(110deg) scale(0.55); opacity: 0.55; }
+            64%, 100% { transform: translate(21px, -18px) rotate(160deg) scale(0); opacity: 0; }
+        }
+
+        @keyframes vpShatter1 {
+            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
+            35.5% { transform: translate(4px, -5px) scale(1.1); opacity: 1; }
+            58%, 100% { transform: translate(16px, -21px) scale(0); opacity: 0; }
+        }
+
+        @keyframes vpShatter2 {
+            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
+            35.5% { transform: translate(6px, -1px) scale(1); opacity: 1; }
+            58%, 100% { transform: translate(22px, -6px) scale(0); opacity: 0; }
+        }
+
+        @keyframes vpShatter3 {
+            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
+            35.5% { transform: translate(5px, 3px) scale(1.05); opacity: 0.95; }
+            58%, 100% { transform: translate(18px, 11px) scale(0); opacity: 0; }
+        }
+
+        @keyframes vpShatter4 {
+            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
+            35.5% { transform: translate(2px, -7px) scale(0.95); opacity: 0.9; }
+            58%, 100% { transform: translate(9px, -23px) scale(0); opacity: 0; }
+        }
+
+        @keyframes vpShatter5 {
+            0%, 33.5% { transform: translate(0, 0) scale(0); opacity: 0; }
+            35.5% { transform: translate(7px, 1px) scale(0.9); opacity: 0.95; }
+            58%, 100% { transform: translate(24px, 4px) scale(0); opacity: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .vp-front-shield-core,
+            .vp-shield-shockwave-outer,
+            .vp-shield-shockwave-inner,
+            .vp-shield-perimeter-flash,
+            .vp-shield-circuit-pulse,
+            .vp-shield-impact-spark,
+            .vp-threat-packet-group,
+            .vp-threat-deflect-frag,
+            .vp-shatter-p {
+                animation: none !important;
+            }
+        }
+
         @media (max-width: 600px) {
-            .vp-front-clear-logo { width: 215px; height: 215px; }
+            .vp-front-shield-core { width: 215px; height: 215px; }
         }
 
         /* Editorial Hairline Sections (Services & Privacy Policy — Zero Boxes) */
@@ -4691,14 +4883,82 @@
                         </div>
                     </div>
 
-                    <!-- RIGHT SIDE: GIANT CLEAR-BACKGROUND EMBLEM LOGO -->
+                    <!-- RIGHT SIDE: GIANT CLEAR-BACKGROUND ACTIVE DEFENSE SHIELD -->
                     <div class="vp-front-logo-stage" aria-hidden="true">
                         <div class="vp-front-radar-field">
                             <div class="vp-front-radar-ring r1"></div>
                             <div class="vp-front-radar-ring r2"></div>
                             <div class="vp-front-radar-ring r3"></div>
                             <div class="vp-front-radar-sweep"></div>
-                            <img src="shield_logo_dark.png" alt="VerifyPulse Emblem" class="vp-front-clear-logo">
+                            <div class="vp-front-shield-core">
+                                <img src="shield_logo_dark.png" alt="VerifyPulse Emblem" class="vp-front-clear-logo">
+                                <svg class="vp-shield-fx-overlay" viewBox="0 0 100 100" aria-hidden="true">
+                                    <defs>
+                                        <linearGradient id="vpShieldShockGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#38bdf8"/>
+                                            <stop offset="50%" stop-color="#0ea5e9"/>
+                                            <stop offset="100%" stop-color="#0f172a"/>
+                                        </linearGradient>
+                                        <filter id="vpShieldGlow" x="-30%" y="-30%" width="160%" height="160%">
+                                            <feGaussianBlur stdDeviation="1.4" result="blur"/>
+                                            <feMerge>
+                                                <feMergeNode in="blur"/>
+                                                <feMergeNode in="SourceGraphic"/>
+                                            </feMerge>
+                                        </filter>
+                                    </defs>
+                                    <!-- Expanding Defensive Shockwaves Along Exact Shield Contour -->
+                                    <path class="vp-shield-shockwave-outer" d="M 49.8 16.0 L 76.2 25.5 L 76.2 38.5 C 76.2 56.5 64.5 72.0 49.8 82.0 C 35.2 72.0 23.5 56.5 23.5 38.5 L 23.5 25.5 Z" fill="none" stroke="url(#vpShieldShockGrad)" stroke-width="2.1" stroke-linejoin="round" filter="url(#vpShieldGlow)"/>
+                                    <path class="vp-shield-shockwave-inner" d="M 49.8 16.0 L 76.2 25.5 L 76.2 38.5 C 76.2 56.5 64.5 72.0 49.8 82.0 C 35.2 72.0 23.5 56.5 23.5 38.5 L 23.5 25.5 Z" fill="none" stroke="#bae6fd" stroke-width="1.2" stroke-linejoin="round"/>
+                                    <path class="vp-shield-perimeter-flash" d="M 49.8 16.0 L 76.2 25.5 L 76.2 38.5 C 76.2 56.5 64.5 72.0 49.8 82.0 C 35.2 72.0 23.5 56.5 23.5 38.5 L 23.5 25.5 Z" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round" filter="url(#vpShieldGlow)"/>
+                                    <!-- Internal Circuit Activation Pulse Matching Shield Circuit Pathways -->
+                                    <g class="vp-shield-circuit-pulse" filter="url(#vpShieldGlow)">
+                                        <path d="M 30.5 31.0 L 30.5 41.0 L 36.8 37.2 L 36.8 28.5 L 49.2 21.5 L 49.2 27.2 L 24.5 42.0" fill="none" stroke="#38bdf8" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M 58.6 25.5 L 58.6 32.2 L 42.5 41.8 L 42.5 53.5 L 52.0 59.5 L 52.0 67.5" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M 63.0 31.0 L 63.0 37.8 L 46.8 47.0 L 46.8 55.2 L 56.8 61.5 L 56.8 70.5" fill="none" stroke="#38bdf8" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M 68.8 48.2 L 68.8 52.8 L 63.6 56.0" fill="none" stroke="#7dd3fc" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <circle cx="30.5" cy="29.5" r="1.8" fill="none" stroke="#bae6fd" stroke-width="1.1"/>
+                                        <circle cx="47.2" cy="68.2" r="1.8" fill="none" stroke="#bae6fd" stroke-width="1.1"/>
+                                        <circle cx="68.8" cy="46.8" r="1.8" fill="none" stroke="#bae6fd" stroke-width="1.1"/>
+                                    </g>
+                                    <!-- Shield Impact Rim Flash -->
+                                    <circle class="vp-shield-impact-spark" cx="75.8" cy="35.8" r="3.4" fill="#bae6fd" filter="url(#vpShieldGlow)"/>
+                                </svg>
+                            </div>
+                            <!-- Incoming Cyber Threat & Deflection Layer -->
+                            <svg class="vp-threat-overlay" viewBox="0 0 100 100" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="vpThreatBeamGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#ef4444" stop-opacity="0"/>
+                                        <stop offset="55%" stop-color="#f97316" stop-opacity="0.75"/>
+                                        <stop offset="100%" stop-color="#ef4444" stop-opacity="1"/>
+                                    </linearGradient>
+                                    <filter id="vpThreatGlow" x="-40%" y="-40%" width="180%" height="180%">
+                                        <feGaussianBlur stdDeviation="1.1" result="blur"/>
+                                        <feMerge>
+                                            <feMergeNode in="blur"/>
+                                            <feMergeNode in="SourceGraphic"/>
+                                        </feMerge>
+                                    </filter>
+                                </defs>
+                                <!-- Impact Origin: (71.1, 38.2) at Shield Shoulder Boundary -->
+                                <g transform="translate(71.1, 38.2)">
+                                    <g class="vp-threat-packet-group" filter="url(#vpThreatGlow)">
+                                        <line x1="0" y1="0" x2="12" y2="-11" stroke="url(#vpThreatBeamGrad)" stroke-width="1.8" stroke-linecap="round"/>
+                                        <line x1="3.5" y1="-5.2" x2="7.5" y2="-5.2" stroke="#fb923c" stroke-width="0.9" stroke-linecap="round"/>
+                                        <line x1="1.8" y1="-1.5" x2="5.5" y2="-1.5" stroke="#fecaca" stroke-width="0.8" stroke-linecap="round"/>
+                                        <polygon points="0,0 3.2,-1.2 2.2,-2.2 1.2,-3.2" fill="#ef4444"/>
+                                        <circle cx="0.6" cy="-0.6" r="1.1" fill="#fff7ed"/>
+                                    </g>
+                                    <!-- Deflected Fragment & Shatter Sparks -->
+                                    <polygon class="vp-threat-deflect-frag" points="0,0 2.8,-0.8 1.6,-2.8" fill="#f97316" filter="url(#vpThreatGlow)"/>
+                                    <circle class="vp-shatter-p p1" cx="0" cy="0" r="1.35" fill="#ef4444"/>
+                                    <circle class="vp-shatter-p p2" cx="0" cy="0" r="1.15" fill="#fb923c"/>
+                                    <circle class="vp-shatter-p p3" cx="0" cy="0" r="1.05" fill="#38bdf8"/>
+                                    <circle class="vp-shatter-p p4" cx="0" cy="0" r="0.95" fill="#f87171"/>
+                                    <circle class="vp-shatter-p p5" cx="0" cy="0" r="1.1" fill="#bae6fd"/>
+                                </g>
+                            </svg>
                         </div>
                     </div>
                 </div>
