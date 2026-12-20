@@ -1,0 +1,6 @@
+archive/
+pipeline/daily-data/visual_proofs/
+pipeline/daily-data/staging_radar_state.json
+pipeline/daily-data/staging_radar_snapshots.json
+scripts/
+tests/

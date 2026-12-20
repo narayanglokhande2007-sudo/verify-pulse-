@@ -151,6 +151,8 @@ export const KNOWN_BFSI_CANONICALS = [
     { slug: 'kreditbee', name: 'KreditBee (KrazyBee Services)', aliases: ['kreditbee', 'krazybee', 'kredit bee', 'krazy bee'] },
     { slug: 'bajaj', name: 'Bajaj Finance / Finserv', aliases: ['bajaj', 'bajajfinserv', 'bajaj finance', 'bajaj finserv'] },
     { slug: 'navi', name: 'Navi Finserv', aliases: ['navi', 'navi finserv', 'naviloan'] },
+    { slug: 'smfg', name: 'SMFG India Credit', aliases: ['smfg', 'smfgindia', 'fullerton', 'smfg india credit'] },
+    { slug: 'aye', name: 'Aye Finance', aliases: ['aye', 'ayefinance', 'aye finance'] },
     { slug: 'cashe', name: 'CASHe (Bhanix Finance)', aliases: ['cashe', 'bhanix', 'bhanix finance'] },
     { slug: 'mpokket', name: 'mPokket Financial Services', aliases: ['mpokket', 'm pokket', 'pocket', 'mpocket'] },
     { slug: 'dmi', name: 'DMI Finance', aliases: ['dmi', 'dmifinance', 'dmi finance'] },
@@ -193,7 +195,7 @@ export const KNOWN_BFSI_CANONICALS = [
 ];
 
 export function findDidYouMean(rawInput) {
-    if (!rawInput || typeof rawInput !== 'string') return null;
+    if (!rawInput || typeof rawInput !== 'string' || rawInput.includes('.')) return null;
     const clean = rawInput.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     if (clean.length < 3) return null;
 
@@ -268,21 +270,496 @@ export function classifyVectorType(urlOrDomain, path = '') {
     return 'PHISHING_DOMAIN';
 }
 
+const tenantWhitelistStore = new Map();
+const caseWorkflowMemoryStore = new Map();
+const reportedThreatsMemoryStore = new Map();
+let officerAccessRequestsMemory = [];
+
+const PARKED_BROKER_NS_PATTERNS = [
+    'afternic.com', 'atom.com', 'eftydns.com', 'dan.com', 'sedoparking',
+    'bodis.com', 'hugedomains', 'parkingcrew', 'cashparking', 'domainnamesales', 'above.com'
+];
+
+function getNativeRedisUrl() {
+    return (process.env.VERIFYPULSE_REDIS_URL || process.env.REDIS_URL || '').trim();
+}
+
+let brandApiRedisClientPromise = null;
+let brandApiRedisUnavailableUntil = 0;
+
+async function withTimeoutRace(promise, ms) {
+    let timer;
+    try {
+        return await Promise.race([
+            promise,
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('REDIS_TIMEOUT')), ms);
+            })
+        ]);
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+async function getNativeRedisClient() {
+    const nativeUrl = getNativeRedisUrl();
+    if (!nativeUrl || Date.now() < brandApiRedisUnavailableUntil) return null;
+    if (!brandApiRedisClientPromise) {
+        brandApiRedisClientPromise = (async () => {
+            let client = null;
+            try {
+                const redisPkg = await import('redis');
+                const createClient = redisPkg.createClient || redisPkg.default?.createClient;
+                if (!createClient) return null;
+                client = createClient({
+                    url: nativeUrl,
+                    socket: {
+                        connectTimeout: 1500,
+                        reconnectStrategy: () => false
+                    }
+                });
+                client.on('error', () => {});
+                await withTimeoutRace(client.connect(), 1800);
+                return client;
+            } catch {
+                try { if (client) await client.disconnect(); } catch {}
+                brandApiRedisClientPromise = null;
+                brandApiRedisUnavailableUntil = Date.now() + 60000;
+                return null;
+            }
+        })();
+    }
+    return brandApiRedisClientPromise;
+}
+
+function getKvConfig() {
+    const url = (process.env.VERIFYPULSE_KV_REST_API_URL || process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+    const token = (process.env.VERIFYPULSE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+    return url && token ? { url, token } : null;
+}
+
+async function kvGetJson(key, fallback = null) {
+    const kv = getKvConfig();
+    if (kv) {
+        try {
+            const res = await fetch(kv.url, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${kv.token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(['GET', String(key)]),
+                signal: AbortSignal.timeout(2200)
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data?.result !== null && data?.result !== undefined) {
+                    let parsed = typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
+                    if (typeof parsed === 'string' && (parsed.startsWith('[') || parsed.startsWith('{'))) {
+                        parsed = JSON.parse(parsed);
+                    }
+                    return parsed;
+                }
+            }
+        } catch {}
+    }
+    const redisClient = await getNativeRedisClient();
+    if (redisClient) {
+        try {
+            const raw = await withTimeoutRace(redisClient.get(String(key)), 1800);
+            if (raw !== null && raw !== undefined) {
+                return JSON.parse(raw);
+            }
+        } catch {
+            brandApiRedisUnavailableUntil = Date.now() + 60000;
+        }
+    }
+    return fallback;
+}
+
+async function kvSetJson(key, value) {
+    const kv = getKvConfig();
+    if (kv) {
+        try {
+            const res = await fetch(kv.url, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${kv.token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(['SET', String(key), JSON.stringify(value)]),
+                signal: AbortSignal.timeout(2200)
+            });
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                if (!data?.error) return true;
+            }
+        } catch {}
+    }
+    const redisClient = await getNativeRedisClient();
+    if (redisClient) {
+        try {
+            await withTimeoutRace(redisClient.set(String(key), JSON.stringify(value)), 1800);
+            return true;
+        } catch {
+            brandApiRedisUnavailableUntil = Date.now() + 60000;
+        }
+    }
+    return false;
+}
+
+function getOfficialReferenceHost(primarySlug) {
+    const map = {
+        sbi: 'sbi.co.in', hdfc: 'hdfcbank.com', icici: 'icicibank.com', axis: 'axisbank.com',
+        kotak: 'kotak.com', bajaj: 'bajajfinserv.in', navi: 'navi.com', smfg: 'smfgindiacredit.com',
+        aye: 'ayefinance.com', kreditbee: 'kreditbee.in', cashe: 'cashe.co.in', muthoot: 'muthootfinance.com',
+        manappuram: 'manappuram.com', shriram: 'shriramfinance.in', cholamandalam: 'cholamandalam.com',
+        piramal: 'piramalfinance.com', tatacapital: 'tatacapital.com', indusind: 'indusind.com',
+        yesbank: 'yesbank.in', idfc: 'idfcfirstbank.com', bandhan: 'bandhanbank.com',
+        federalbank: 'federalbank.co.in', pnb: 'pnbindia.in', bob: 'bankofbaroda.in',
+        canara: 'canarabank.com', paytm: 'paytm.com', phonepe: 'phonepe.com', razorpay: 'razorpay.com'
+    };
+    return map[String(primarySlug || '').toLowerCase()] || `${primarySlug}.com`;
+}
+
+async function fetchDohAnswers(name, type, timeoutMs = 2400) {
+    try {
+        const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`, {
+            signal: AbortSignal.timeout(timeoutMs)
+        });
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data?.Answer) ? data.Answer : [];
+    } catch {
+        return [];
+    }
+}
+
+async function passiveHttpInspect(domain) {
+    try {
+        const res = await fetch(`https://${domain}/`, {
+            method: 'GET',
+            redirect: 'manual',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+            },
+            signal: AbortSignal.timeout(3800)
+        });
+        const httpCode = res.status;
+        const redirectLoc = res.headers.get('location') || '';
+        let pageTitle = '';
+        let bodySnippet = '';
+        if (httpCode >= 200 && httpCode < 300) {
+            const raw = await res.text().catch(() => '');
+            bodySnippet = raw.slice(0, 12288);
+            const titleM = bodySnippet.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+            if (titleM) {
+                pageTitle = titleM[1].replace(/\s+/g, ' ').trim().slice(0, 95);
+            }
+        }
+        return { httpCode, redirectLoc, pageTitle, bodySnippet };
+    } catch {
+        return { httpCode: 0, redirectLoc: '', pageTitle: '', bodySnippet: '' };
+    }
+}
+
+export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, customWhitelist) {
+    const officialRefHost = getOfficialReferenceHost(primarySlug);
+    const [officialNsAns, officialAAns] = await Promise.all([
+        fetchDohAnswers(officialRefHost, 'NS', 2400),
+        fetchDohAnswers(officialRefHost, 'A', 2400)
+    ]);
+    const officialNs = officialNsAns.filter(a => a.type === 2 && a.data).map(a => String(a.data).replace(/\.$/, '').toLowerCase());
+    const officialA = officialAAns.filter(a => a.type === 1 && a.data).map(a => String(a.data).trim());
+
+    const probeSlice = items.slice(0, 18);
+    await Promise.all(probeSlice.map(async (it) => {
+        const dom = normalizeDomainToken(it.domain);
+        if (!dom || dom.includes('/')) {
+            it.evidence_bucket = it.evidence_bucket || 'REVIEW';
+            return;
+        }
+        if (String(it.source || '').startsWith('Analyst')) {
+            it.evidence_bucket = 'CONFIRMED';
+            it.proof_points = ['SOC / Executive Flagged Lookalike Submission'];
+            it.proof_summary = 'SOC Analyst Flagged Asset';
+            it.http_status = 'ANALYST_FLAGGED';
+            return;
+        }
+        const [nsAns, mxAns, txtAns, httpProbe] = await Promise.all([
+            fetchDohAnswers(dom, 'NS', 2400),
+            fetchDohAnswers(dom, 'MX', 2200),
+            fetchDohAnswers(dom, 'TXT', 2200),
+            passiveHttpInspect(dom)
+        ]);
+        const nsList = nsAns.filter(a => a.type === 2 && a.data).map(a => String(a.data).replace(/\.$/, '').toLowerCase());
+        const mxList = mxAns
+            .filter(a => a.type === 15 && a.data)
+            .map(a => String(a.data).trim().toLowerCase())
+            .filter(mx => mx && !/^\d+\s*\.?$/.test(mx) && !/\s+\.$/.test(mx));
+        const spfRecords = txtAns
+            .filter(a => a.type === 16 && a.data)
+            .map(a => String(a.data).trim().replace(/^"+|"+$/g, '').toLowerCase())
+            .filter(t => /^v=spf1\b/i.test(t));
+        const hasPermissiveSpf = spfRecords.some(s => /(?:include:|ip4:|ip6:|redirect=|\ba\b|\bmx\b|~all|\?all|\+all)/i.test(s) || !/^v=spf1\s+-all\s*$/i.test(s));
+        const hasActiveMail = mxList.length > 0 && hasPermissiveSpf;
+        const isBrokerParkedNs = nsList.some(n => PARKED_BROKER_NS_PATTERNS.some(bp => n.includes(bp)));
+
+        it.ns = nsList.length > 0 ? nsList.slice(0, 2).join(', ') : 'Unresolved / No NS';
+        const ipVal = String(it.ip_address || it.ip || '');
+        const sameIpOfficial = Boolean(ipVal && officialA.includes(ipVal));
+        const sameNsOfficial = Boolean(nsList.length > 0 && nsList.some(n => officialNs.includes(n)));
+
+        if (sameIpOfficial && sameNsOfficial) {
+            it.evidence_bucket = 'OFFICIAL_INFRA';
+            it.proof_summary = `Matches official ${officialRefHost} IP & Nameserver infrastructure`;
+            return;
+        }
+
+        const proofPoints = [];
+        if (ipVal && !ipVal.includes('Unresolved') && !ipVal.includes('Feed') && officialA.length > 0 && !sameIpOfficial) {
+            proofPoints.push(`IP Mismatch vs ${officialRefHost} (${ipVal} vs ${officialA[0]})`);
+        }
+        if (nsList.length > 0 && !sameNsOfficial) {
+            proofPoints.push(`External Nameserver: ${nsList[0]}`);
+        }
+        if (hasActiveMail) {
+            proofPoints.push(`Active Unauthorized Mail Routing (MX + SPF): ${mxList[0]}`);
+        }
+
+        const { httpCode, redirectLoc, pageTitle, bodySnippet } = httpProbe;
+        it.page_title = pageTitle;
+        it.http_status = httpCode > 0 ? (redirectLoc ? `HTTP ${httpCode} -> ${redirectLoc}` : `HTTP ${httpCode}`) : 'UNREACHABLE';
+
+        if (httpCode >= 300 && httpCode < 400 && redirectLoc) {
+            const redM = redirectLoc.toLowerCase().match(/^https?:\/\/([^/:?#]+)/);
+            const redHost = redM ? redM[1] : '';
+            if (redHost && isOfficialBrandAsset(redHost, slugs, customWhitelist)) {
+                it.evidence_bucket = 'OFFICIAL_INFRA';
+                it.proof_summary = `Redirects cleanly (HTTP ${httpCode}) to official domain (${redHost})`;
+                return;
+            }
+            proofPoints.push(`External Redirect (HTTP ${httpCode}) -> ${redirectLoc}`);
+            it.evidence_bucket = 'REVIEW';
+            it.confidence_score = 0.64;
+            it.proof_points = proofPoints;
+            it.proof_summary = `External Redirect (${httpCode} -> ${redHost}) · Verify Third-Party Entity vs Brand`;
+            return;
+        }
+
+        const lowerText = `${pageTitle} ${bodySnippet}`.toLowerCase();
+        const isParkedHtml = /domain is for sale|buy this domain|hugedomains|afternic|sedo domain|dan\.com|parkingcrew|domain parked|parked free|courtesy of godaddy/i.test(lowerText);
+        if ((isBrokerParkedNs || (httpCode >= 200 && httpCode < 300 && isParkedHtml)) && !hasActiveMail) {
+            it.evidence_bucket = 'REVIEW';
+            it.confidence_score = 0.52;
+            proofPoints.push('Domain-Broker / Parked Nameserver — No Active Lure Content');
+            it.proof_points = proofPoints;
+            it.proof_summary = 'Domain Parked / For-Sale · No Active Phishing Content';
+            return;
+        }
+
+        const hasBrandMention = slugs.some(s => s && s.length >= 2 && lowerText.includes(s.toLowerCase()));
+        const hasIndiaLure = /\b(loan|instant loan|personal loan|kyc|yono|credit card|apply now|disbursal|otp|aadhaar|pan card|download apk|netbanking|verify account|rbi|nbfc|cibil|ifsc)\b/i.test(lowerText);
+        const hasForeignLender = /student loan refinance|federal student|social security number|\bfdic\b|401k/i.test(lowerText);
+        const hasSensitiveForm = /<input[^>]+type=["']?(password|tel)|enter otp|aadhaar|pan number/i.test(lowerText);
+
+        if (httpCode >= 200 && httpCode < 300 && (hasBrandMention || hasIndiaLure || hasSensitiveForm) && !hasForeignLender) {
+            if (pageTitle) proofPoints.push(`Live Title: "${pageTitle}"`);
+            if (hasBrandMention) proofPoints.push(`Live HTML mentions '${primarySlug}' brand keywords`);
+            if (hasIndiaLure) proofPoints.push('Indian Financial / KYC / Loan Lure Content Detected');
+            if (hasSensitiveForm) proofPoints.push('Credential / Sensitive Input Form Detected');
+            it.evidence_bucket = 'CONFIRMED';
+            it.confidence_score = (hasBrandMention && (hasIndiaLure || hasSensitiveForm)) ? 0.92 : 0.86;
+            it.proof_points = proofPoints;
+            it.proof_summary = pageTitle ? `Live Page Proof ("${pageTitle}")` : 'Live Brand & Lure Text Detected';
+            return;
+        }
+
+        if (hasActiveMail) {
+            it.evidence_bucket = 'CONFIRMED';
+            it.confidence_score = 0.90;
+            it.proof_points = proofPoints;
+            const mxShort = mxList[0].replace(/^\d+\s+/, '').replace(/\.$/, '');
+            it.proof_summary = `Active Unauthorized Mail Setup (${mxShort} + SPF)${httpCode === 404 ? ' · Web 404' : ''}`;
+            return;
+        }
+
+        if (/\.apk($|[/?#])/i.test(dom)) {
+            proofPoints.push('Direct APK File Endpoint Flagged');
+            it.evidence_bucket = 'CONFIRMED';
+            it.confidence_score = 0.90;
+            it.proof_points = proofPoints;
+            it.proof_summary = 'Direct .APK Endpoint';
+            return;
+        }
+
+        it.evidence_bucket = 'REVIEW';
+        if (httpCode === 403 || httpCode === 503 || httpCode === 429) {
+            it.confidence_score = 0.68;
+            proofPoints.push(`Content Gated (HTTP ${httpCode} / Anti-Bot Protection) — Manual Browser Check Required`);
+            it.proof_summary = `Content Gated (HTTP ${httpCode}) · Manual Browser Review Required`;
+        } else if (httpCode === 404) {
+            it.confidence_score = 0.56;
+            proofPoints.push('Web Server Returned HTTP 404 (No Active Impersonation Page Found)');
+            it.proof_summary = 'HTTP 404 Returned · No Active Brand Page';
+        } else if (httpCode >= 200 && httpCode < 300) {
+            it.confidence_score = 0.58;
+            proofPoints.push(pageTitle ? `Live Page Title: "${pageTitle}" (No Indian Bank Impersonation Found)` : 'No Bank Impersonation Content Found');
+            it.proof_summary = pageTitle ? `Third-Party / Unrelated Site ("${pageTitle}") — Review Required` : 'No Fraud Text Found on Page — Review Required';
+        } else {
+            it.confidence_score = 0.62;
+            proofPoints.push('Web Server Unreachable / No HTTP Page Content Exposed');
+            it.proof_summary = 'Active DNS Only (Web Port Unreachable) · No Content Proof Yet';
+        }
+        it.proof_points = proofPoints;
+    }));
+}
+
+export function normalizeDomainToken(raw) {
+    return String(raw || '').trim().toLowerCase().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/^\*\./, '');
+}
+
+export function getTenantWhitelistDomains(bankId) {
+    const key = sanitizeBrandId(bankId) || resolveCanonicalBrand(bankId);
+    if (!key) return [];
+    const cur = tenantWhitelistStore.get(key) || [];
+    return [...cur];
+}
+
+export async function loadTenantWhitelistDomains(bankId) {
+    const key = sanitizeBrandId(bankId) || resolveCanonicalBrand(bankId);
+    if (!key) return [];
+    const kvVal = await kvGetJson(`vp:whitelist:${key}`, null);
+    if (Array.isArray(kvVal)) {
+        tenantWhitelistStore.set(key, kvVal);
+        return [...kvVal];
+    }
+    return getTenantWhitelistDomains(key);
+}
+
+export function isOfficialBrandAsset(domain, slugs = [], customWhitelist = []) {
+    const clean = normalizeDomainToken(domain);
+    if (!clean) return false;
+    const whitelistHit = Array.isArray(customWhitelist) && customWhitelist.some((w) => {
+        const nw = normalizeDomainToken(w);
+        return nw && (clean === nw || clean.endsWith(`.${nw}`));
+    });
+    if (whitelistHit) return true;
+    return slugs.some((s) => {
+        if (!s || s.length < 2) return false;
+        const roots = [`${s}.com`, `${s}.in`, `${s}.co.in`, `${s}.org`, `${s}.org.in`, `${s}.bank.in`, `${s}bank.com`, `${s}bank.in`, `${s}bank.co.in`];
+        return roots.some((r) => clean === r || clean.endsWith(`.${r}`));
+    });
+}
+
+// 25 Common India BFSI Phishing & Lookalike Patterns
+export const INDIA_BFSI_DOMAIN_PATTERNS = [
+    (s) => `${s}loan.in`,
+    (s) => `${s}loan.com`,
+    (s) => `${s}-loan.in`,
+    (s) => `${s}-loans.com`,
+    (s) => `${s}-loans.in`,
+    (s) => `${s}-instant.com`,
+    (s) => `${s}-instant.in`,
+    (s) => `${s}finance.in`,
+    (s) => `${s}finance.com`,
+    (s) => `${s}credit.in`,
+    (s) => `${s}credit.com`,
+    (s) => `${s}app.in`,
+    (s) => `${s}app.com`,
+    (s) => `${s}-app.in`,
+    (s) => `${s}-kyc.online`,
+    (s) => `${s}-kyc.in`,
+    (s) => `${s}-approval.online`,
+    (s) => `${s}-verify.in`,
+    (s) => `${s}-verify.com`,
+    (s) => `${s}support.in`,
+    (s) => `${s}care.in`,
+    (s) => `${s}-care.com`,
+    (s) => `${s}help.in`,
+    (s) => `${s}-update.in`,
+    (s) => `${s}-pay.in`,
+    (s) => `${s}-loan.com`,
+    (s) => `${s}loans.in`,
+    (s) => `${s}loans.com`,
+    (s) => `${s}-instantloan.in`,
+    (s) => `${s}instantloan.in`,
+    (s) => `${s}-finance.in`,
+    (s) => `${s}-credit.in`,
+    (s) => `${s}-app.com`,
+    (s) => `${s}-apk.in`,
+    (s) => `${s}apk.in`,
+    (s) => `${s}-kyc-update.in`,
+    (s) => `${s}kyc.in`,
+    (s) => `${s}-approval.in`,
+    (s) => `${s}verify.in`,
+    (s) => `${s}-support.in`,
+    (s) => `${s}-customercare.in`,
+    (s) => `${s}-helpline.in`,
+    (s) => `${s}-help.in`,
+    (s) => `${s}-portal.in`,
+    (s) => `${s}-login.in`,
+    (s) => `${s}online.in`,
+    (s) => `${s}-online.in`,
+    (s) => `${s}finserv.in`,
+    (s) => `${s}loan.xyz`,
+    (s) => `${s}-kyc.xyz`,
+    (s) => `${s}-app.xyz`,
+    (s) => `${s}app.top`,
+    (s) => `${s}-loan.site`,
+    (s) => `${s}-pay.shop`,
+    (s) => `${s}credit.live`,
+    (s) => `${s}loan.co.in`,
+    (s) => `${s.includes('o') ? s.replace(/o/g, '0') : `${s}0`}loan.in`,
+    (s) => `${s.includes('i') ? s.replace(/i/g, '1') : `${s}1`}app.in`
+];
+
 // ============================================================================
-// REAL UNIVERSAL THREAT RECONNAISSANCE ENGINE (Zero Dummy Data)
+// REAL UNIVERSAL THREAT RECONNAISSANCE ENGINE (Zero Dummy Data, Full Health)
 // ============================================================================
 
+async function resolveDohRecord(domain, timeoutMs = 1500) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const dnsUrl = `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`;
+        const dnsRes = await fetch(dnsUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!dnsRes.ok) return { ok: false, error: `HTTP ${dnsRes.status}`, active: false, ip: null };
+        const dnsData = await dnsRes.json();
+        const aRecord = Array.isArray(dnsData.Answer) ? dnsData.Answer.find((a) => a.type === 1 && a.data) : null;
+        return {
+            ok: true,
+            active: Boolean(dnsData.Status === 0 && aRecord),
+            ip: aRecord ? aRecord.data : null
+        };
+    } catch (err) {
+        clearTimeout(timeoutId);
+        return { ok: false, error: err?.name === 'AbortError' ? 'Timeout' : 'Network error', active: false, ip: null };
+    }
+}
+
 /**
- * Perform real-time universal threat reconnaissance for ANY given bank or NBFC brand.
- * 1. Resolves candidate root slugs via extractBrandRoots (e.g. 'Bajaj Finance Ltd' -> 'bajaj').
- * 2. Scans daily verified scam intelligence feed across all candidate slugs.
- * 3. Queries live DNS (Google DoH) for active resolving lookalike / typosquatted domains.
- * 4. Queries public Certificate Transparency logs (crt.sh) with a strict bounded timeout.
- * 5. Returns 100% genuine findings. If clean, truthfully returns 0 threats (Perimeter Clean).
+ * Performs live B2B reconnaissance and returns threats, discovered official assets,
+ * and strict per-channel scan_health telemetry so upstream failures are never hidden.
  */
-export async function discoverRealBrandThreats(brandId) {
+export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist = null) {
     const rawCandidateSlugs = extractBrandRoots(brandId);
-    if (!rawCandidateSlugs || rawCandidateSlugs.length === 0) return [];
+    if (!rawCandidateSlugs || rawCandidateSlugs.length === 0) {
+        return {
+            items: [],
+            official_assets: [],
+            scan_health: {
+                overall_status: 'PARTIAL_WARNING',
+                channels: {
+                    local_feed: { status: 'SKIPPED', count: 0, detail: 'Invalid brand query' },
+                    google_doh: { status: 'SKIPPED', checked: 0, succeeded: 0, failed: 0, hits: 0 },
+                    ssl_ct_logs: { status: 'SKIPPED', entries_scanned: 0, active_hits: 0 }
+                },
+                warning_message: 'Invalid brand identifier provided.'
+            }
+        };
+    }
 
     const canonical = resolveCanonicalBrand(brandId);
     const candidateSlugs = Array.from(new Set([
@@ -292,12 +769,28 @@ export async function discoverRealBrandThreats(brandId) {
 
     const now = new Date();
     const results = [];
+    const savedWhitelist = Array.isArray(customWhitelist) ? customWhitelist : getTenantWhitelistDomains(primarySlug || canonical || brandId);
+    const officialSet = new Set(savedWhitelist.map(normalizeDomainToken).filter(Boolean));
     const seenDomains = new Set();
     const primarySlug = candidateSlugs[0] || 'brand';
 
-    // 1. Check local verified scam intelligence feed across all candidate slugs
+    const activeWhitelist = Array.isArray(customWhitelist) ? customWhitelist : getTenantWhitelistDomains(primarySlug);
+    activeWhitelist.forEach((w) => {
+        const nw = normalizeDomainToken(w);
+        if (nw) officialSet.add(nw);
+    });
+
+    const health = {
+        local_feed: { status: 'OK', count: 0, detail: 'Checked local threat feed' },
+        google_doh: { status: 'OK', checked: 0, succeeded: 0, failed: 0, hits: 0, detail: '' },
+        ssl_ct_logs: { status: 'OK', entries_scanned: 0, active_hits: 0, detail: '' }
+    };
+
+    // 1. Local Threat Feed Check
     try {
-        if (fs.existsSync(INDIA_SCAMS_FILE)) {
+        if (!fs.existsSync(INDIA_SCAMS_FILE)) {
+            health.local_feed = { status: 'MISSING', count: 0, detail: 'Local threat snapshot file not present on host' };
+        } else {
             const lines = fs.readFileSync(INDIA_SCAMS_FILE, 'utf8').split('\n');
             for (const line of lines) {
                 if (!line.trim()) continue;
@@ -309,6 +802,7 @@ export async function discoverRealBrandThreats(brandId) {
                         const domain = url.replace(/^https?:\/\//i, '').split('/')[0].toLowerCase();
                         if (!seenDomains.has(domain)) {
                             seenDomains.add(domain);
+                            health.local_feed.count += 1;
                             const vectorType = classifyVectorType(url, '');
                             results.push({
                                 id: results.length + 1,
@@ -318,138 +812,410 @@ export async function discoverRealBrandThreats(brandId) {
                                 detection_date: record.date_added || now.toISOString(),
                                 status: 'detected',
                                 confidence_score: 0.92,
-                                visual_match: 1,
+                                visual_match: 0,
                                 behavioral_risk: vectorType === 'ROGUE_APK' ? 'Rogue Android Package (.APK Dropper)' : 'Verified Feed Phishing Portal',
-                                ip_address: '104.21.48.91',
-                                hosting_provider: 'Cloudflare Inc. / CDN',
+                                ip_address: 'Feed Catalog',
+                                hosting_provider: 'Threat Intelligence Feed',
                                 alert_sent: 1,
                                 takedown_requested: 0,
-                                source: 'Verified Threat Intelligence Feed'
+                                source: 'Threat Intelligence Feed'
                             });
                         }
                     }
                 } catch {}
             }
+            health.local_feed.detail = `${health.local_feed.count} match(es) in local feed`;
         }
-    } catch (err) {}
+    } catch (err) {
+        health.local_feed = { status: 'ERROR', count: 0, detail: err?.message || 'Feed read failed' };
+    }
 
-    // 2. Perform live DNS-over-HTTPS resolution on high-probability typosquatted variants for all candidate slugs
+    // 2. Live DNS-over-HTTPS Check Across 25 India BFSI Scam Patterns
     const highRiskVariants = [];
     for (const slug of candidateSlugs) {
         if (!slug || slug.length < 2) continue;
-        highRiskVariants.push(
-            `${slug}loan.in`,
-            `${slug}loan.com`,
-            `${slug}-loan.in`,
-            `${slug}-loans.com`,
-            `${slug}-instant.com`,
-            `${slug}finance.in`,
-            `${slug}app.in`,
-            `${slug}-kyc.online`,
-            `${slug}-approval.online`,
-            `${slug}-instant-loan.xyz`
-        );
+        for (const fn of INDIA_BFSI_DOMAIN_PATTERNS) {
+            highRiskVariants.push(fn(slug));
+        }
     }
-
-    const uniqueVariants = Array.from(new Set(highRiskVariants)).slice(0, 24);
+    const uniqueVariants = Array.from(new Set(highRiskVariants)).slice(0, 32);
+    health.google_doh.checked = uniqueVariants.length;
 
     await Promise.all(uniqueVariants.map(async (domain) => {
-        if (seenDomains.has(domain)) return;
-        try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 1200);
-
-            const dnsUrl = `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`;
-            const dnsRes = await fetch(dnsUrl, { signal: controller.signal });
-            clearTimeout(timeoutId);
-
-            if (dnsRes.ok) {
-                const dnsData = await dnsRes.json();
-                if (dnsData.Status === 0 && Array.isArray(dnsData.Answer) && dnsData.Answer.length > 0) {
-                    const aRecord = dnsData.Answer.find(a => a.type === 1);
-                    if (aRecord && aRecord.data) {
-                        seenDomains.add(domain);
-                        const isApk = domain.includes('app') || domain.includes('.apk');
-                        const vectorType = isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN';
-                        results.push({
-                            id: results.length + 1,
-                            domain: domain,
-                            bank_brand: primarySlug,
-                            vector_type: vectorType,
-                            detection_date: now.toISOString(),
-                            status: 'detected',
-                            confidence_score: 0.88,
-                            visual_match: 1,
-                            behavioral_risk: isApk ? 'Rogue Mobile App / Dropper Host' : 'Live Resolving Typosquatted Domain',
-                            ip_address: aRecord.data,
-                            hosting_provider: 'Public DNS Resolved Host',
-                            alert_sent: 1,
-                            takedown_requested: 0,
-                            source: 'Live DNS-over-HTTPS Recon'
-                        });
-                    }
-                }
-            }
-        } catch {}
+        if (seenDomains.has(domain) || isOfficialBrandAsset(domain, candidateSlugs, activeWhitelist)) {
+            if (isOfficialBrandAsset(domain, candidateSlugs, activeWhitelist)) officialSet.add(domain);
+            health.google_doh.succeeded += 1;
+            return;
+        }
+        const dnsRes = await resolveDohRecord(domain, 1800);
+        if (!dnsRes.ok) {
+            health.google_doh.failed += 1;
+            return;
+        }
+        health.google_doh.succeeded += 1;
+        if (dnsRes.active && dnsRes.ip) {
+            seenDomains.add(domain);
+            health.google_doh.hits += 1;
+            const isApk = domain.includes('app') || domain.includes('.apk');
+            const vectorType = isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN';
+            results.push({
+                id: results.length + 1,
+                domain,
+                bank_brand: primarySlug,
+                vector_type: vectorType,
+                detection_date: now.toISOString(),
+                status: 'detected',
+                confidence_score: 0.88,
+                visual_match: 0,
+                behavioral_risk: isApk ? 'Live Resolving Mobile App Host' : 'Live Resolving Lookalike Domain',
+                ip_address: dnsRes.ip,
+                hosting_provider: 'Public DNS Resolved Host',
+                alert_sent: 1,
+                takedown_requested: 0,
+                source: 'Live DNS-over-HTTPS Recon'
+            });
+        }
     }));
 
-    // 3. Query Certificate Transparency (crt.sh) for zero-day certificates on primary root slug
+    if (health.google_doh.checked > 0 && health.google_doh.succeeded === 0) {
+        health.google_doh.status = 'FAILED';
+        health.google_doh.detail = `Google DoH unreachable (0/${health.google_doh.checked} checks completed)`;
+    } else if (health.google_doh.failed > 0) {
+        health.google_doh.status = 'PARTIAL';
+        health.google_doh.detail = `${health.google_doh.succeeded}/${health.google_doh.checked} patterns checked (${health.google_doh.failed} failed/timed out)`;
+    } else {
+        health.google_doh.status = 'OK';
+        health.google_doh.detail = `All ${health.google_doh.checked} BFSI patterns checked live`;
+    }
+
+    // 3. Full Certificate Transparency Log Search (Smart Specific Queries + Fallback Retry)
+    const ctTimeoutMs = 9500;
+    const ctController = new AbortController();
+    const ctTimer = setTimeout(() => ctController.abort(), ctTimeoutMs);
+    const ctUnresolvedCandidates = [];
+    const smartCtQuery = getSmartCtQueries(primarySlug)[0] || primarySlug;
     try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2000);
-
-        const crtUrl = `https://crt.sh/?q=%25${encodeURIComponent(primarySlug)}%25&output=json`;
+        const crtUrl = `https://crt.sh/?q=%25${encodeURIComponent(smartCtQuery)}%25&output=json`;
         const crtRes = await fetch(crtUrl, {
-            signal: controller.signal,
-            headers: { 'User-Agent': 'VerifyPulse-BrandDefense/2.0' }
+            signal: ctController.signal,
+            headers: { 'User-Agent': 'VerifyPulse-BrandDefense/2.5' }
         });
-        clearTimeout(timeoutId);
+        clearTimeout(ctTimer);
 
-        if (crtRes.ok) {
-            const certData = await crtRes.json();
+        if (!crtRes.ok) {
+            health.ssl_ct_logs.status = crtRes.status === 429 ? 'RATE_LIMITED' : 'HTTP_ERROR';
+            health.ssl_ct_logs.detail = `crt.sh returned HTTP ${crtRes.status} — full SSL scan incomplete`;
+        } else {
+            let certData = null;
+            try {
+                certData = await crtRes.json();
+            } catch {
+                health.ssl_ct_logs.status = 'PARSE_ERROR';
+                health.ssl_ct_logs.detail = 'crt.sh returned non-JSON/busy response';
+            }
+
             if (Array.isArray(certData)) {
-                for (const cert of certData.slice(0, 10)) {
+                const sliced = certData.slice(0, 80);
+                health.ssl_ct_logs.entries_scanned = sliced.length;
+                for (const cert of sliced) {
                     if (!cert || !cert.name_value) continue;
-                    const certDate = new Date(cert.not_before);
-                    const hoursDiff = isNaN(certDate.getTime()) ? 9999 : (now - certDate) / (1000 * 60 * 60);
+                    const names = String(cert.name_value).split(/[\n\r,]+/);
+                    for (let rawName of names) {
+                        const name = rawName.trim().toLowerCase().replace(/^\*\./, '');
+                        if (!name || !name.includes('.')) continue;
 
-                    // Flag zero-day certificates registered in the last 72 hours
-                    if (hoursDiff >= -2 && hoursDiff <= 72) {
-                        const names = String(cert.name_value).split(/[\n\r,]+/);
-                        for (let rawName of names) {
-                            const name = rawName.trim().toLowerCase().replace(/^\*\./, '');
-                            if (!name || seenDomains.has(name)) continue;
+                        if (isOfficialBrandAsset(name, candidateSlugs, activeWhitelist)) {
+                            officialSet.add(name);
+                            continue;
+                        }
+                        if (seenDomains.has(name)) continue;
 
-                            // Skip official domains of the entity and require true brand token match
-                            const isOfficial = name.endsWith(`.${primarySlug}.com`) || name.endsWith(`.${primarySlug}.in`) || name === `${primarySlug}.com` || name === `${primarySlug}.in`;
-                            if (!isOfficial && isBrandMatch(name, primarySlug)) {
-                                seenDomains.add(name);
-                                const vectorType = classifyVectorType(name, '');
-                                results.push({
-                                    id: results.length + 1,
-                                    domain: name,
-                                    bank_brand: primarySlug,
-                                    vector_type: vectorType,
-                                    detection_date: cert.not_before || now.toISOString(),
-                                    status: 'detected',
-                                    confidence_score: 0.85,
-                                    visual_match: 0,
-                                    behavioral_risk: vectorType === 'ROGUE_APK' ? 'Zero-Day Mobile Dropper Cert (CT Logs)' : 'Zero-Day Certificate Registered (CT Logs)',
-                                    ip_address: '104.21.48.91',
-                                    hosting_provider: cert.issuer_name || "Let's Encrypt / Public CA",
-                                    alert_sent: 1,
-                                    takedown_requested: 0,
-                                    source: 'Certificate Transparency Logs'
-                                });
-                            }
+                        if (isBrandMatch(name, primarySlug) || (smartCtQuery && isBrandMatch(name, smartCtQuery))) {
+                            seenDomains.add(name);
+                            ctUnresolvedCandidates.push({
+                                domain: name,
+                                notBefore: cert.not_before || now.toISOString(),
+                                issuer: cert.issuer_name || 'Public CA (crt.sh)'
+                            });
+                            if (ctUnresolvedCandidates.length >= 25) break;
                         }
                     }
+                    if (ctUnresolvedCandidates.length >= 25) break;
                 }
+
+                // Live DNS verification on discovered CT domains so active vs expired domains are clear
+                await Promise.all(ctUnresolvedCandidates.map(async (ctItem) => {
+                    const dnsCheck = await resolveDohRecord(ctItem.domain, 1500);
+                    const isLive = Boolean(dnsCheck.ok && dnsCheck.active);
+                    const vectorType = classifyVectorType(ctItem.domain, '');
+                    if (isLive) health.ssl_ct_logs.active_hits += 1;
+                    results.push({
+                        id: results.length + 1,
+                        domain: ctItem.domain,
+                        bank_brand: primarySlug,
+                        vector_type: vectorType,
+                        detection_date: ctItem.notBefore,
+                        status: 'detected',
+                        confidence_score: isLive ? 0.88 : 0.80,
+                        visual_match: 0,
+                        behavioral_risk: isLive
+                            ? (vectorType === 'ROGUE_APK' ? 'Active SSL + Resolving App Host (CT Logs)' : 'Active SSL + Resolving Unofficial Domain (CT Logs)')
+                            : 'Historical/Unresolved SSL Cert Registered (CT Logs)',
+                        ip_address: isLive && dnsCheck.ip ? dnsCheck.ip : 'CT Log (Unresolved DNS)',
+                        hosting_provider: ctItem.issuer,
+                        alert_sent: 1,
+                        takedown_requested: 0,
+                        source: isLive ? 'CT Logs + Live DoH Verified' : 'Certificate Transparency Logs'
+                    });
+                }));
+
+                health.ssl_ct_logs.detail = `Scanned ${sliced.length} SSL CT entry(s); ${ctUnresolvedCandidates.length} unofficial & ${officialSet.size} official asset(s)`;
             }
         }
-    } catch {}
+    } catch (err) {
+        clearTimeout(ctTimer);
+        const isTimeout = err?.name === 'AbortError';
+        health.ssl_ct_logs.status = isTimeout ? 'TIMEOUT' : 'UNREACHABLE';
+        health.ssl_ct_logs.detail = isTimeout
+            ? `SSL Log Server (crt.sh) timed out after ${ctTimeoutMs / 1000}s — historical SSL discovery incomplete`
+            : `SSL Log Server (crt.sh) unreachable: ${err?.message || 'network error'}`;
+    }
 
-    return results;
+    // 4. Run Parallel Live Forensic Enrichment & 5-Gate Proof Classification
+    await enrichThreatsWithLiveProof(results, primarySlug, candidateSlugs, activeWhitelist);
+    for (const r of results) {
+        if (r.evidence_bucket === 'OFFICIAL_INFRA') {
+            officialSet.add(normalizeDomainToken(r.domain));
+        }
+    }
+    const nonOfficialResults = results.filter(r => r.evidence_bucket !== 'OFFICIAL_INFRA');
+    await applyWatchdogSnapshotsKv(nonOfficialResults, primarySlug);
+
+    const warnings = [];
+    if (health.local_feed.status !== 'OK') warnings.push(health.local_feed.detail);
+    if (health.google_doh.status !== 'OK') warnings.push(health.google_doh.detail);
+    if (health.ssl_ct_logs.status !== 'OK') warnings.push(health.ssl_ct_logs.detail);
+
+    const scan_health = {
+        overall_status: warnings.length === 0 ? 'VERIFIED_COMPLETE' : 'PARTIAL_WARNING',
+        channels: health,
+        warning_message: warnings.length > 0 ? warnings.join(' | ') : null
+    };
+
+    return {
+        items: nonOfficialResults,
+        official_assets: Array.from(officialSet).slice(0, 30),
+        scan_health
+    };
+}
+
+function getSmartCtQueries(primarySlug) {
+    const s = String(primarySlug || '').trim().toLowerCase();
+    const map = {
+        sbi: ['onlinesbi', 'sbiloan', 'sbicard', 'sbiyono'],
+        hdfc: ['hdfcbank', 'hdfcloan', 'hdfcsec'],
+        icici: ['icicibank', 'iciciloan'],
+        axis: ['axisbank', 'axisloan'],
+        kotak: ['kotakbank', 'kotak811'],
+        bajaj: ['bajajfinserv', 'bajajfinance', 'bajajloan'],
+        aye: ['ayefinance', 'ayeloan'],
+        navi: ['navi', 'navifinserv', 'naviloan'],
+        smfg: ['smfgindia', 'smfg', 'fullertonindia']
+    };
+    if (map[s]) return map[s];
+    if (s.length <= 3) return [`${s}loan`, `${s}bank`, `${s}app`];
+    return [s];
+}
+
+export function applyWatchdogSnapshots(items, primarySlug, prevBrandMap = {}) {
+    const nowIso = new Date().toISOString();
+    const nextMap = { ...(prevBrandMap && typeof prevBrandMap === 'object' ? prevBrandMap : {}) };
+    for (const it of items || []) {
+        const dom = normalizeDomainToken(it?.domain);
+        if (!dom) continue;
+        const curIp = String(it.ip || '');
+        const curNs = Array.isArray(it.dns_ns) ? [...it.dns_ns].sort().join(',') : '';
+        const curMx = Array.isArray(it.dns_mx) ? [...it.dns_mx].sort().join(',') : '';
+        const curBucket = String(it.evidence_bucket || '');
+        const prev = nextMap[dom];
+        const changes = [];
+        if (prev) {
+            if (prev.ip && curIp && prev.ip !== curIp && !curIp.includes('Unresolved')) {
+                changes.push(`IP changed (${prev.ip} -> ${curIp})`);
+            }
+            if (prev.ns && curNs && prev.ns !== curNs) {
+                changes.push(`Nameserver switched (${prev.ns} -> ${curNs})`);
+            }
+            if ((prev.mx || '') !== curMx && curMx) {
+                changes.push(`Mail routing changed (${curMx})`);
+            }
+            if (prev.bucket && curBucket && prev.bucket !== curBucket) {
+                changes.push(`Proof bucket shifted (${prev.bucket} -> ${curBucket})`);
+            }
+        }
+        it.state_change_alert = changes.length > 0 ? changes.join(' | ') : null;
+        nextMap[dom] = {
+            ip: curIp,
+            ns: curNs,
+            mx: curMx,
+            bucket: curBucket,
+            first_seen: prev?.first_seen || nowIso,
+            last_seen: nowIso
+        };
+    }
+    return nextMap;
+}
+
+async function applyWatchdogSnapshotsKv(items, primarySlug) {
+    try {
+        const key = `vp:watchdog:${sanitizeBrandId(primarySlug) || 'default'}`;
+        const prev = await kvGetJson(key, {});
+        const nextMap = applyWatchdogSnapshots(items, primarySlug, prev);
+        await kvSetJson(key, nextMap);
+    } catch {
+        // Fallback: keep baseline detection non-fatal if KV is unset locally
+        applyWatchdogSnapshots(items, primarySlug, {});
+    }
+}
+
+export async function retryBrandSslEndpoint(req, res) {
+    const bank_id = sanitizeBrandId(req.query?.bank_id);
+    if (!bank_id) {
+        return res.status(400).json({ error: 'INVALID_REQUEST', message: 'Valid bank_id is required.' });
+    }
+    const candidateSlugs = Array.from(new Set([bank_id, ...extractBrandRoots(bank_id)]));
+    const primarySlug = candidateSlugs[0] || bank_id;
+    const activeWhitelist = await loadTenantWhitelistDomains(primarySlug);
+    const queries = getSmartCtQueries(primarySlug).slice(0, 3);
+    const officialSet = new Set(activeWhitelist);
+    const seen = new Set();
+    const ctCandidates = [];
+    let totalScanned = 0;
+    let anySucceeded = false;
+    let usedQuery = '';
+    let lastStatus = 'TIMEOUT';
+    let lastDetail = 'SSL Log Server (crt.sh) timed out — use Retry SSL Logs to check again';
+
+    for (const qTerm of queries) {
+        const ctController = new AbortController();
+        const ctTimer = setTimeout(() => ctController.abort(), 14000);
+        try {
+            const crtRes = await fetch(`https://crt.sh/?q=%25${encodeURIComponent(qTerm)}%25&output=json`, {
+                signal: ctController.signal,
+                headers: { 'User-Agent': 'VerifyPulse-BrandDefense/2.5' }
+            });
+            clearTimeout(ctTimer);
+            if (!crtRes.ok) {
+                lastStatus = crtRes.status === 429 ? 'RATE_LIMITED' : 'HTTP_ERROR';
+                lastDetail = `crt.sh returned HTTP ${crtRes.status} — SSL check incomplete`;
+                continue;
+            }
+            const certData = await crtRes.json().catch(() => null);
+            if (!Array.isArray(certData)) {
+                lastStatus = 'PARSE_ERROR';
+                lastDetail = 'crt.sh returned non-JSON/busy response';
+                continue;
+            }
+            anySucceeded = true;
+            usedQuery = qTerm;
+            const sliced = certData.slice(0, 80);
+            totalScanned += sliced.length;
+            const nowIso = new Date().toISOString();
+            for (const cert of sliced) {
+                if (!cert?.name_value) continue;
+                for (const rawName of String(cert.name_value).split(/[\n\r,]+/)) {
+                    const name = rawName.trim().toLowerCase().replace(/^\*\./, '');
+                    if (!name || !name.includes('.')) continue;
+                    if (isOfficialBrandAsset(name, candidateSlugs, activeWhitelist)) {
+                        officialSet.add(name);
+                        continue;
+                    }
+                    if (seen.has(name)) continue;
+                    if (isBrandMatch(name, primarySlug) || (qTerm && isBrandMatch(name, qTerm))) {
+                        seen.add(name);
+                        ctCandidates.push({
+                            domain: name,
+                            notBefore: cert.not_before || nowIso,
+                            issuer: cert.issuer_name || 'Public CA (crt.sh)'
+                        });
+                        if (ctCandidates.length >= 25) break;
+                    }
+                }
+                if (ctCandidates.length >= 25) break;
+            }
+            if (ctCandidates.length > 0 || officialSet.size > activeWhitelist.length) break;
+        } catch (err) {
+            clearTimeout(ctTimer);
+            lastStatus = err?.name === 'AbortError' ? 'TIMEOUT' : 'UNREACHABLE';
+            lastDetail = err?.name === 'AbortError'
+                ? 'SSL Log Server (crt.sh) timed out after 14s — use Retry SSL Logs to check again'
+                : `SSL Log Server (crt.sh) unreachable: ${err?.message || 'network error'}`;
+        }
+    }
+
+    if (!anySucceeded) {
+        return res.status(200).json({
+            success: true,
+            bank_id: primarySlug,
+            ssl_ct_logs: { status: lastStatus, entries_scanned: 0, active_hits: 0, detail: lastDetail },
+            threats: [],
+            official_assets: Array.from(officialSet).slice(0, 30)
+        });
+    }
+
+    const threats = [];
+    let activeHits = 0;
+    await Promise.all(ctCandidates.map(async (ctItem) => {
+        const dnsCheck = await resolveDohRecord(ctItem.domain, 1500);
+        const isLive = Boolean(dnsCheck.ok && dnsCheck.active);
+        if (isLive) activeHits += 1;
+        const vectorType = classifyVectorType(ctItem.domain, '');
+        threats.push({
+            id: threats.length + 1,
+            domain: ctItem.domain,
+            bank_brand: primarySlug,
+            vector_type: vectorType,
+            detected: ctItem.notBefore,
+            confidence: isLive ? '88.00%' : '80.00%',
+            confidence_score: isLive ? 0.88 : 0.80,
+            visual_imitation: false,
+            risk_type: isLive
+                ? (vectorType === 'ROGUE_APK' ? 'Active SSL + Resolving App Host (CT Logs)' : 'Active SSL + Resolving Unofficial Domain (CT Logs)')
+                : 'Historical/Unresolved SSL Cert Registered (CT Logs)',
+            ip: isLive && dnsCheck.ip ? dnsCheck.ip : 'CT Log (Unresolved DNS)',
+            ip_address: isLive && dnsCheck.ip ? dnsCheck.ip : 'CT Log (Unresolved DNS)',
+            hosting: ctItem.issuer,
+            source: isLive ? 'CT Logs + Live DoH Verified' : 'Certificate Transparency (crt.sh)'
+        });
+    }));
+
+    await enrichThreatsWithLiveProof(threats, primarySlug, candidateSlugs, activeWhitelist);
+    for (const t of threats) {
+        if (t.evidence_bucket === 'OFFICIAL_INFRA') officialSet.add(normalizeDomainToken(t.domain));
+    }
+    const nonOfficialThreats = threats.filter(t => t.evidence_bucket !== 'OFFICIAL_INFRA');
+
+    return res.status(200).json({
+        success: true,
+        bank_id: primarySlug,
+        ssl_ct_logs: {
+            status: 'OK',
+            entries_scanned: totalScanned,
+            active_hits: activeHits,
+            query_used: usedQuery,
+            detail: `Scanned ${totalScanned} CT entry(s) via '${usedQuery}'; ${nonOfficialThreats.length} unofficial & ${officialSet.size} official asset(s)`
+        },
+        threats: nonOfficialThreats,
+        official_assets: Array.from(officialSet).slice(0, 30)
+    });
+}
+
+export async function discoverRealBrandThreats(brandId) {
+    const detailed = await discoverRealBrandThreatsDetailed(brandId);
+    const items = detailed.items || [];
+    Object.defineProperty(items, '_scanHealth', { value: detailed.scan_health, enumerable: false });
+    Object.defineProperty(items, '_officialAssets', { value: detailed.official_assets, enumerable: false });
+    return items;
 }
 
 // ============================================================================
@@ -656,16 +1422,53 @@ export async function getBrandDashboard(req, res) {
         // If local DB is empty (e.g. serverless cloud instance), perform real live universal threat recon
         if (dbTotal === 0) {
             db.close();
-            const liveThreats = await discoverRealBrandThreats(bank_id);
+            const whitelistDomains = await loadTenantWhitelistDomains(bank_id);
+            const [detailed, kvCases, kvReported] = await Promise.all([
+                discoverRealBrandThreatsDetailed(bank_id, whitelistDomains),
+                kvGetJson(`vp:cases:${bank_id}`, caseWorkflowMemoryStore.get(bank_id) || {}),
+                kvGetJson(`vp:reported:${bank_id}`, reportedThreatsMemoryStore.get(bank_id) || [])
+            ]);
+            const rawMerged = [...(Array.isArray(kvReported) ? kvReported : []), ...(detailed.items || [])];
+            const seenOut = new Set();
+            const liveThreats = [];
+            for (const t of rawMerged) {
+                const domKey = normalizeDomainToken(t.domain);
+                if (!domKey || seenOut.has(domKey) || isOfficialBrandAsset(t.domain, candidateRoots, whitelistDomains)) continue;
+                seenOut.add(domKey);
+                const cState = kvCases && kvCases[domKey] ? kvCases[domKey] : null;
+                if (cState) {
+                    if (cState.status === 'DISMISSED') continue;
+                    if (cState.status === 'CONFIRMED') {
+                        t.evidence_bucket = 'CONFIRMED';
+                        t.workflow_status = 'LIVE';
+                    } else {
+                        t.workflow_status = cState.status;
+                        if (['INVESTIGATING', 'TAKEDOWN_LOGGED', 'BLOCKED'].includes(cState.status)) {
+                            t.evidence_bucket = 'CONFIRMED';
+                        }
+                    }
+                    t.analyst_note = cState.note || '';
+                    t.audit_trail = Array.isArray(cState.trail) ? cState.trail : [];
+                    t.takedown_requested = ['TAKEDOWN_LOGGED', 'BLOCKED'].includes(cState.status) ? 1 : 0;
+                }
+                if (!t.evidence_bucket) t.evidence_bucket = 'CONFIRMED';
+                liveThreats.push(t);
+            }
+            const scanHealth = detailed.scan_health;
+            const officialAssets = detailed.official_assets || [];
+            const isVerifiedComplete = scanHealth && scanHealth.overall_status === 'VERIFIED_COMPLETE';
+
             const totalThreats = liveThreats.length;
-            const activeThreats = liveThreats.filter(t => t.status === 'detected').length;
+            const confirmedCount = liveThreats.filter(t => t.evidence_bucket !== 'REVIEW').length;
+            const reviewCount = liveThreats.filter(t => t.evidence_bucket === 'REVIEW').length;
+            const activeThreats = liveThreats.filter(t => t.status === 'detected' || t.workflow_status === 'LIVE').length;
             const phishingDomains = liveThreats.filter(t => t.vector_type !== 'ROGUE_APK').length;
             const rogueApks = liveThreats.filter(t => t.vector_type === 'ROGUE_APK').length;
             const takedowns = liveThreats.filter(t => t.takedown_requested === 1).length;
             const visualMatches = liveThreats.filter(t => t.visual_match === 1).length;
             const avgConfidence = totalThreats > 0
                 ? (liveThreats.reduce((acc, t) => acc + t.confidence_score, 0) / totalThreats)
-                : 0.99; // 99% confidence in perimeter cleanliness
+                : (isVerifiedComplete ? 0.99 : 0);
 
             const severityBreakdown = {
                 CRITICAL: liveThreats.filter(t => t.confidence_score > 0.8).length,
@@ -681,8 +1484,17 @@ export async function getBrandDashboard(req, res) {
                 { date: new Date(now - 3 * 86400000).toISOString().split('T')[0], alerts_sent: 0 },
                 { date: new Date(now - 2 * 86400000).toISOString().split('T')[0], alerts_sent: 0 },
                 { date: new Date(now - 1 * 86400000).toISOString().split('T')[0], alerts_sent: 0 },
-                { date: new Date(now).toISOString().split('T')[0], alerts_sent: activeThreats }
+                { date: new Date(now).toISOString().split('T')[0], alerts_sent: confirmedCount }
             ];
+
+            let statusMessage = '';
+            if (!isVerifiedComplete) {
+                statusMessage = `INCOMPLETE SCAN (${scanHealth.warning_message}) · Found ${totalThreats} indicator(s) (${confirmedCount} confirmed, ${reviewCount} review).`;
+            } else if (totalThreats === 0) {
+                statusMessage = `0 Active Threats Detected. Verified complete across Local Feed, ${scanHealth.channels.google_doh.checked} BFSI DNS patterns, and ${scanHealth.channels.ssl_ct_logs.entries_scanned} SSL CT entries.`;
+            } else {
+                statusMessage = `${totalThreats} indicator(s) discovered (${confirmedCount} Confirmed Proof, ${reviewCount} Needs Review).`;
+            }
 
             return res.status(200).json({
                 success: true,
@@ -695,17 +1507,21 @@ export async function getBrandDashboard(req, res) {
                     candidate_roots: candidateRoots,
                     did_you_mean: didYouMean,
                     timestamp: new Date().toISOString(),
-                    perimeter_clean: totalThreats === 0,
-                    status_message: totalThreats === 0
-                        ? '0 Active Zero-Day Threats Detected. Perimeter verified against live Certificate Transparency logs & DNS rails.'
-                        : `${totalThreats} real threat vectors discovered actively resolving on the public internet (${phishingDomains} Phishing Domains, ${rogueApks} Rogue APKs).`,
+                    perimeter_clean: totalThreats === 0 && isVerifiedComplete,
+                    scan_health: scanHealth,
+                    official_assets: officialAssets,
+                    whitelist: whitelistDomains,
+                    status_message: statusMessage,
                     statistics: {
                         total_threats: totalThreats,
-                        active_threats: activeThreats,
+                        active_threats: confirmedCount,
+                        confirmed_count: confirmedCount,
+                        review_count: reviewCount,
+                        official_count: officialAssets.length,
                         phishing_domains: phishingDomains,
                         rogue_apks: rogueApks,
                         takedowns_initiated: takedowns,
-                        average_confidence: `${(avgConfidence * 100).toFixed(2)}%`,
+                        average_confidence: totalThreats > 0 || isVerifiedComplete ? `${(avgConfidence * 100).toFixed(2)}%` : 'INCOMPLETE',
                         visual_imitations_detected: visualMatches
                     },
                     severity_breakdown: severityBreakdown,
@@ -719,6 +1535,15 @@ export async function getBrandDashboard(req, res) {
                         risk_type: t.behavioral_risk,
                         ip: t.ip_address,
                         hosting: t.hosting_provider,
+                        ns: t.ns || 'Unresolved',
+                        http_status: t.http_status || 'UNREACHABLE',
+                        page_title: t.page_title || '',
+                        evidence_bucket: t.evidence_bucket || 'CONFIRMED',
+                        proof_points: Array.isArray(t.proof_points) ? t.proof_points : [],
+                        proof_summary: t.proof_summary || '',
+                        workflow_status: t.workflow_status || null,
+                        analyst_note: t.analyst_note || '',
+                        audit_trail: Array.isArray(t.audit_trail) ? t.audit_trail : [],
                         source: t.source
                     })),
                     alert_activity: alertActivity
@@ -814,52 +1639,48 @@ export async function getBrandDashboard(req, res) {
 // ============================================================================
 export async function reportThreat(req, res) {
     try {
-        const { bank_id, domain, description } = req.body || {};
+        const { bank_id, domain, description, vector_type } = req.body || {};
+        const cleanDom = normalizeDomainToken(domain);
 
-        if (!bank_id || !domain) {
+        if (!bank_id || !cleanDom || cleanDom.length < 4) {
             return res.status(400).json({
-                error: 'Missing required fields: bank_id, domain',
+                error: 'Missing required fields: bank_id, valid domain',
                 code: 'INVALID_REQUEST'
             });
         }
 
         const cleanBrand = sanitizeBrandId(bank_id);
-        const db = await getDB();
+        const nowIso = new Date().toISOString();
+        const isApk = vector_type === 'ROGUE_APK' || /\.apk/i.test(cleanDom);
+        const newRec = {
+            id: `rep-${Date.now()}`,
+            domain: cleanDom,
+            bank_brand: cleanBrand,
+            vector_type: isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN',
+            detection_date: nowIso,
+            status: 'detected',
+            confidence_score: 0.90,
+            visual_match: 0,
+            behavioral_risk: description || (isApk ? 'Analyst Flagged Rogue App Host' : 'Analyst Flagged Lookalike Domain'),
+            ip_address: 'Analyst Submitted',
+            hosting_provider: 'Pending Live Inspection',
+            source: 'Analyst Flagged (Serverless Session)',
+            evidence_bucket: 'CONFIRMED',
+            proof_summary: 'SOC Analyst Flagged Asset'
+        };
+        const existingMem = reportedThreatsMemoryStore.get(cleanBrand) || [];
+        const kvList = await kvGetJson(`vp:reported:${cleanBrand}`, existingMem);
+        const merged = Array.isArray(kvList) ? kvList.filter(x => normalizeDomainToken(x.domain) !== cleanDom) : [];
+        merged.unshift(newRec);
+        const capped = merged.slice(0, 100);
+        reportedThreatsMemoryStore.set(cleanBrand, capped);
+        await kvSetJson(`vp:reported:${cleanBrand}`, capped);
 
-        const existing = await runQuery(db, 
-            'SELECT id FROM brand_threats WHERE domain = ?', 
-            [domain]
-        );
-
-        if (existing.length > 0) {
-            db.close();
-            return res.status(409).json({
-                error: 'Threat already reported',
-                code: 'DUPLICATE_THREAT',
-                threat_id: existing[0].id
-            });
-        }
-
-        db.run(`
-            INSERT INTO brand_threats 
-            (domain, bank_brand, detection_date, status, confidence_score, notes)
-            VALUES (?, ?, ?, ?, ?, ?)
-        `, [domain, cleanBrand, new Date().toISOString(), 'investigating', 0.75, description || 'Submitted via Enterprise API'],
-        function(err) {
-            if (err) {
-                db.close();
-                return res.status(500).json({
-                    error: 'Failed to report threat',
-                    code: 'INSERT_ERROR'
-                });
-            }
-
-            db.close();
-            return res.status(201).json({
-                success: true,
-                message: 'Threat ingested into zero-day scanning pipeline',
-                threat_id: this.lastID
-            });
+        return res.status(201).json({
+            success: true,
+            message: 'Threat flagged and persisted for monitoring',
+            threat: newRec,
+            threat_id: newRec.id
         });
 
     } catch (error) {
@@ -876,46 +1697,49 @@ export async function reportThreat(req, res) {
 // ============================================================================
 export async function requestTakedown(req, res) {
     try {
-        const { threat_id, bank_id } = req.body || {};
+        const { threat_id, bank_id, domain, status, note, operator } = req.body || {};
 
-        if (!threat_id || !bank_id) {
+        if (!bank_id || (!domain && !threat_id)) {
             return res.status(400).json({
-                error: 'Missing required fields: threat_id, bank_id',
+                error: 'Missing required fields: bank_id and domain (or threat_id)',
                 code: 'INVALID_REQUEST'
             });
         }
 
         const cleanBrand = sanitizeBrandId(bank_id);
-        const db = await getDB();
+        const targetDom = normalizeDomainToken(domain || String(threat_id));
+        const allowedStatuses = new Set(['LIVE', 'INVESTIGATING', 'TAKEDOWN_LOGGED', 'BLOCKED', 'CONFIRMED', 'DISMISSED']);
+        const reqStatus = allowedStatuses.has(String(status || '').toUpperCase()) ? String(status).toUpperCase() : 'TAKEDOWN_LOGGED';
+        const nowStamp = new Date().toISOString().split('.')[0] + 'Z';
+        const opStr = String(operator || 'Security Operations').slice(0, 80);
+        const noteStr = String(note || '').slice(0, 500);
 
-        db.run(`
-            UPDATE brand_threats 
-            SET takedown_requested = 1, takedown_timestamp = ?, status = 'investigating'
-            WHERE id = ? AND bank_brand = ?
-        `, [new Date().toISOString(), threat_id, cleanBrand],
-        function(err) {
-            if (err) {
-                db.close();
-                return res.status(500).json({
-                    error: 'Failed to request takedown',
-                    code: 'UPDATE_ERROR'
-                });
-            }
+        const existingMap = await kvGetJson(`vp:cases:${cleanBrand}`, caseWorkflowMemoryStore.get(cleanBrand) || {});
+        const safeMap = (existingMap && typeof existingMap === 'object') ? { ...existingMap } : {};
+        const prev = safeMap[targetDom] || { trail: [] };
+        const trail = Array.isArray(prev.trail) ? [...prev.trail] : [];
+        trail.unshift({ at: nowStamp, status: reqStatus, note: noteStr, operator: opStr });
+        safeMap[targetDom] = {
+            status: reqStatus,
+            note: noteStr,
+            operator: opStr,
+            updatedAt: nowStamp,
+            trail: trail.slice(0, 20)
+        };
+        caseWorkflowMemoryStore.set(cleanBrand, safeMap);
+        const kvSaved = await kvSetJson(`vp:cases:${cleanBrand}`, safeMap);
 
-            db.run(`
-                INSERT INTO alert_history 
-                (threat_id, bank_id, alert_type, alert_timestamp, status)
-                VALUES (?, ?, ?, ?, ?)
-            `, [threat_id, cleanBrand, 'takedown_request', new Date().toISOString(), 'initiated']);
-
-            db.close();
-            return res.status(200).json({
-                success: true,
-                message: 'CERT-In Sec 70B & IT Act Sec 66D takedown notice dispatched',
-                threat_id,
-                status: 'investigating',
-                legal_reference: `CERTIN-70B-${Date.now()}`
-            });
+        return res.status(200).json({
+            success: true,
+            persisted: kvSaved ? 'kv' : 'memory',
+            bank_id: cleanBrand,
+            domain: targetDom,
+            status: reqStatus,
+            note: noteStr,
+            updatedAt: nowStamp,
+            trail: safeMap[targetDom].trail,
+            message: `Case status updated to ${reqStatus} (Manual Escalation Draft Only — Zero auto-dispatch).`,
+            legal_reference: `CERTIN-70B-${Date.now()}`
         });
 
     } catch (error) {
@@ -958,7 +1782,8 @@ export async function exportReport(req, res) {
         }
 
         const providedKey = req.headers?.['x-api-key'] || req.query?.key;
-        if (format === 'csv' && (!providedKey || (!providedKey.startsWith('vp_live_sec_') && providedKey.length < 16))) {
+        const isAuthedB2b = Boolean(req._b2bAuth && req._b2bAuth.isAuthenticated);
+        if (format === 'csv' && !isAuthedB2b && (!providedKey || (!providedKey.startsWith('vp_live_sec_') && providedKey.length < 16))) {
             return res.status(403).json({
                 error: 'Institutional authorization required for full evidentiary CSV export. Enter Enterprise B2B API Key or contact enterprise@verify-pulse.com.',
                 code: 'ENTERPRISE_KEY_REQUIRED'
@@ -1016,6 +1841,271 @@ export async function exportReport(req, res) {
 
 export const getThreatMetrics = getBrandDashboard;
 
+function parseCombinedB2bKeyHeaders(req) {
+    if (req.headers && !req.headers['x-verifypulse-key-id']) {
+        const rawKey = req.headers['x-api-key'] || req.headers['authorization']?.replace(/^Bearer\s+/i, '') || '';
+        if (rawKey.includes(':')) {
+            const [kId, ...secretParts] = rawKey.split(':');
+            req.headers['x-verifypulse-key-id'] = kId.trim();
+            req.headers['x-api-key'] = secretParts.join(':').trim();
+        } else if (rawKey.includes('.') && rawKey.startsWith('key_')) {
+            const [kId, ...secretParts] = rawKey.split('.');
+            req.headers['x-verifypulse-key-id'] = kId.trim();
+            req.headers['x-api-key'] = secretParts.join('.').trim();
+        }
+    }
+}
+
+function isUnrestrictedTenantId(tenantId) {
+    const t = String(tenantId || '').trim().toLowerCase();
+    return !t || ['*', 'all', 'demo_admin', 'legacy', 'anonymous_tenant'].includes(t);
+}
+
+const FREE_DISPOSABLE_EMAIL_DOMAINS = new Set([
+    'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.in', 'yahoo.co.in', 'ymail.com',
+    'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com',
+    'proton.me', 'protonmail.com', 'pm.me', 'rediffmail.com', 'zoho.com', 'zohomail.in',
+    'aol.com', 'mail.com', 'gmx.com', 'yandex.com', 'tutanota.com', 'fastmail.com',
+    'mailinator.com', 'tempmail.com', 'guerrillamail.com', '10minutemail.com', 'yopmail.com', 'trashmail.com'
+]);
+
+async function sendFounderAccessAlertEmail(record) {
+    const resendKey = String(process.env.RESEND_API_KEY || '').trim();
+    const toEmail = String(process.env.FOUNDER_ALERT_EMAIL || 'Founder@verify-pulse.com').trim();
+    const fromEmail = String(process.env.RESEND_FROM_EMAIL || 'VerifyPulse Gateway <alerts@verify-pulse.com>').trim();
+    if (resendKey) {
+        try {
+            const urlsList = Array.isArray(record.official_urls) ? record.official_urls.join(', ') : 'None';
+            const res = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${resendKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    from: fromEmail,
+                    to: [toEmail],
+                    subject: `[VerifyPulse Access Request] ${record.institution} — ${record.request_id}`,
+                    html: `<h3>New VerifyPulse Institutional Access Request</h3>
+                        <p><b>Request ID:</b> ${record.request_id}</p>
+                        <p><b>Officer:</b> ${record.full_name} (${record.role_title})</p>
+                        <p><b>Institution:</b> ${record.institution}</p>
+                        <p><b>Corporate Email:</b> ${record.email} (MX Verified: ${record.mx_verified})</p>
+                        <p><b>Official URLs:</b> ${urlsList}</p>
+                        <p><b>Expires:</b> ${record.expires_at_utc}</p>`
+                }),
+                signal: AbortSignal.timeout(4500)
+            });
+            if (res.ok) return { sent: true, status: 'SENT_VIA_RESEND' };
+        } catch {}
+    }
+
+    const botToken = String(process.env.VERIFYPULSE_BOT_TOKEN || '').trim();
+    const adminChatId = String(process.env.ADMIN_CHAT_ID || '').trim();
+    if (botToken && adminChatId) {
+        try {
+            const text = [
+                `New VerifyPulse Access Request (${record.request_id})`,
+                `Institution: ${record.institution}`,
+                `Officer: ${record.full_name} (${record.role_title})`,
+                `Email: ${record.email} (MX: ${record.mx_verified})`
+            ].join('\n');
+            const tgRes = await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: adminChatId, text }),
+                signal: AbortSignal.timeout(3500)
+            });
+            if (tgRes.ok) return { sent: true, status: 'SENT_VIA_TELEGRAM_BOT' };
+        } catch {}
+    }
+
+    return { sent: false, status: resendKey ? 'RESEND_SEND_ERROR' : 'QUEUED_PERSISTENT_NO_SMTP_KEY' };
+}
+
+export async function verifyCorporateEmailEndpoint(req, res) {
+    const rl = enforceRateLimit(req, { scope: 'b2b:verify_corp_email', limit: 5, windowMs: 15 * 60 * 1000 });
+    if (!rl.allowed) {
+        return res.status(429).json({ success: false, error: 'RATE_LIMITED', message: 'Too many verification attempts. Wait 15 minutes before retrying.' });
+    }
+    const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
+    const emailRaw = String(body.email || '').trim().toLowerCase();
+    const match = emailRaw.match(/^[a-z0-9._%+-]+@([a-z0-9-]+\.[a-z0-9.-]+)$/);
+    if (!match) {
+        return res.status(400).json({ success: false, error: 'INVALID_EMAIL', message: 'Please enter a valid corporate email address.' });
+    }
+    const emailDomain = match[1].replace(/\.+$/, '');
+    if (FREE_DISPOSABLE_EMAIL_DOMAINS.has(emailDomain)) {
+        return res.status(400).json({
+            success: false,
+            error: 'FREE_EMAIL_NOT_ALLOWED',
+            message: 'Personal webmail or disposable domains (like gmail.com / yahoo.com) are not accepted. Use your official bank/company email ID.'
+        });
+    }
+    let mxVerified = false;
+    let mxReachable = false;
+    let mxCount = 0;
+    try {
+        const dohRes = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(emailDomain)}&type=MX`, { signal: AbortSignal.timeout(2600) });
+        if (dohRes.ok) {
+            mxReachable = true;
+            const dohJson = await dohRes.json();
+            const answers = Array.isArray(dohJson?.Answer) ? dohJson.Answer.filter(a => a.type === 15 && a.data) : [];
+            mxCount = answers.length;
+            mxVerified = mxCount > 0;
+        }
+    } catch {}
+    if (mxReachable && !mxVerified) {
+        return res.status(400).json({
+            success: false,
+            error: 'NO_MX_RECORD',
+            message: 'This corporate email domain has no active MX mail records on public DNS. Check your email domain spelling.'
+        });
+    }
+    const officialList = Array.isArray(body.official_urls)
+        ? body.official_urls.map(u => normalizeDomainToken(u)).filter(u => u && u.includes('.')).slice(0, 20)
+        : [];
+    const domainMatched = officialList.some(od => emailDomain === od || emailDomain.endsWith(`.${od}`) || od.endsWith(`.${emailDomain}`));
+    const now = new Date();
+    const exp = new Date(now.getTime() + 72 * 60 * 60 * 1000);
+    const reqId = `REQ-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const domMatchStatus = officialList.length === 0 ? 'NO_OFFICIAL_URL_GIVEN' : (domainMatched ? 'DOMAIN_MATCHED' : 'DIFFERENT_DOMAIN_FLAG');
+
+    const record = {
+        request_id: reqId,
+        full_name: String(body.full_name || 'Verified Officer').trim().slice(0, 120),
+        role_title: String(body.role_title || 'Security Officer').trim().slice(0, 120),
+        institution: String(body.institution || emailDomain).trim().slice(0, 120),
+        email: emailRaw,
+        email_domain: emailDomain,
+        official_urls: officialList,
+        mx_verified: mxVerified,
+        mx_lookup_reachable: mxReachable,
+        mx_records_count: mxCount,
+        domain_match_status: domMatchStatus,
+        status: 'PENDING_REVIEW',
+        submitted_at_utc: now.toISOString(),
+        expires_at_utc: exp.toISOString()
+    };
+
+    const emailRes = await sendFounderAccessAlertEmail(record);
+    record.alert_email_sent = emailRes.sent;
+    record.alert_queue_status = emailRes.status;
+
+    const existingQ = await kvGetJson('vp:access_requests', officerAccessRequestsMemory);
+    const updatedQ = [record, ...(Array.isArray(existingQ) ? existingQ : [])].slice(0, 200);
+    officerAccessRequestsMemory = updatedQ;
+    const kvPersisted = await kvSetJson('vp:access_requests', updatedQ);
+
+    return res.status(200).json({
+        success: true,
+        valid_corporate_email: true,
+        request_id: reqId,
+        email_domain: emailDomain,
+        mx_verified: mxVerified,
+        mx_lookup_reachable: mxReachable,
+        mx_records_count: mxCount,
+        domain_match_status: domMatchStatus,
+        submitted_at_utc: record.submitted_at_utc,
+        expires_at_utc: record.expires_at_utc,
+        queue_persisted: kvPersisted ? (getKvConfig() ? 'kv' : 'redis') : 'memory',
+        alert_email_sent: emailRes.sent,
+        alert_queue_status: emailRes.status
+    });
+}
+
+export async function handleAccessRequestsEndpoint(req, res) {
+    const isFounderMaster = Boolean(req._b2bAuth?.isAuthenticated && (req._b2bAuth.isAdmin || isUnrestrictedTenantId(req._b2bAuth.boundTenant)));
+    if (!req._b2bAuth?.isAuthenticated) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'VerifyPulse Founder Master Key required.' });
+    }
+    if (!isFounderMaster) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Pending Officer Requests queue is restricted to Founder Universal Master Console.' });
+    }
+    const curQ = await kvGetJson('vp:access_requests', officerAccessRequestsMemory);
+    let list = Array.isArray(curQ) ? [...curQ] : [];
+    if (req.method === 'POST') {
+        const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
+        const reqId = String(body.request_id || '').trim();
+        const newSt = String(body.status || 'APPROVED').trim().toUpperCase();
+        if (reqId) {
+            if (newSt === 'DELETE' || newSt === 'DELETED') {
+                list = list.filter(item => item.request_id !== reqId);
+            } else {
+                list = list.map(item => (item.request_id === reqId ? { ...item, status: newSt, reviewed_at_utc: new Date().toISOString() } : item));
+            }
+            officerAccessRequestsMemory = list;
+            await kvSetJson('vp:access_requests', list);
+        }
+    }
+    const activeRedis = Boolean(!getKvConfig() && (await getNativeRedisClient()));
+    return res.status(200).json({
+        success: true,
+        storage: getKvConfig() ? 'kv' : (activeRedis ? 'redis' : 'memory'),
+        requests: list
+    });
+}
+
+export async function verifyAuthorityKeyEndpoint(req, res) {
+    if (!req._b2bAuth?.isAuthenticated) {
+        return res.status(401).json({
+            success: false,
+            verified: false,
+            error: 'VERIFY_LOCK_INVALID_KEY',
+            message: 'Invalid, expired, or missing VerifyPulse Authority Key.'
+        });
+    }
+    const tenantRaw = req._b2bAuth.boundTenant || '*';
+    const isLocked = !isUnrestrictedTenantId(tenantRaw);
+    const canonicalSlug = isLocked ? (resolveCanonicalBrand(tenantRaw) || sanitizeBrandId(tenantRaw)) : '*';
+    const knownObj = isLocked ? KNOWN_BFSI_CANONICALS.find(k => k.slug === canonicalSlug) : null;
+    return res.status(200).json({
+        success: true,
+        verified: true,
+        role: 'AUTHORITY',
+        key_id: req._b2bAuth.keyId || 'enterprise-key',
+        tenant_id: canonicalSlug,
+        tenant_name: knownObj ? knownObj.name : (isLocked ? canonicalSlug.toUpperCase() : 'All Demo Workspaces'),
+        locked: isLocked,
+        tier: req._b2bAuth.tier || 3
+    });
+}
+
+export async function handleTenantWhitelist(req, res) {
+    const bankId = sanitizeBrandId(req.query?.bank_id || req.body?.bank_id) || (req._b2bAuth?.boundTenant && !isUnrestrictedTenantId(req._b2bAuth.boundTenant) ? sanitizeBrandId(req._b2bAuth.boundTenant) : null);
+    if (!bankId) {
+        return res.status(400).json({ error: 'INVALID_REQUEST', message: 'Valid bank_id is required.' });
+    }
+    if (req.method === 'GET') {
+        const list = await loadTenantWhitelistDomains(bankId);
+        return res.status(200).json({ success: true, bank_id: bankId, whitelist: list });
+    }
+    if (!req._b2bAuth?.isAuthenticated) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', code: 'VERIFY_LOCK_REQUIRED', message: 'Authority Key required to modify Official Domain Whitelist.' });
+    }
+    const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
+    const action = String(body.action || 'add').toLowerCase();
+    const incoming = Array.isArray(body.domains) ? body.domains : (body.domain ? [body.domain] : []);
+    const existing = new Set(await loadTenantWhitelistDomains(bankId));
+    for (const rawD of incoming) {
+        const d = normalizeDomainToken(rawD);
+        if (!d || !d.includes('.')) continue;
+        if (action === 'remove') existing.delete(d);
+        else existing.add(d);
+    }
+    const updated = Array.from(existing).slice(0, 100);
+    tenantWhitelistStore.set(bankId, updated);
+    const kvSaved = await kvSetJson(`vp:whitelist:${bankId}`, updated);
+    return res.status(200).json({
+        success: true,
+        bank_id: bankId,
+        whitelist: updated,
+        storage: kvSaved ? 'kv' : 'memory',
+        updated_at: new Date().toISOString(),
+        updated_by: req._b2bAuth.keyId || 'authority-officer'
+    });
+}
+
 // ============================================================================
 // VERCEL SERVERLESS DEFAULT EXPORT ROUTER
 // ============================================================================
@@ -1031,38 +2121,56 @@ export default async function handler(req, res) {
         });
     }
 
+    parseCombinedB2bKeyHeaders(req);
     const adminSecret = process.env.ADMIN_SECRET || process.env.ADMIN_API_KEY || process.env.VERIFYPULSE_ADMIN_KEY;
     const authHeader = req.headers?.authorization || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : (req.headers?.['x-admin-key'] || req.query?.admin_key);
     const isAdmin = Boolean(adminSecret && token && token.length === adminSecret.length && crypto.timingSafeEqual(Buffer.from(token), Buffer.from(adminSecret)));
 
     const authResult = validateB2bApiKey(req);
-    const isAuthenticated = isAdmin || (authResult && authResult.valid);
+    const isAuthenticated = isAdmin || Boolean(authResult && authResult.valid);
     req.b2bAccessTier = isAuthenticated ? 'ENTERPRISE_AUTHENTICATED' : 'PUBLIC_PREVIEW';
+    const boundTenant = isAdmin ? '*' : (authResult?.identity?.tenantId || null);
+    req._b2bAuth = {
+        isAuthenticated,
+        isAdmin,
+        boundTenant,
+        keyId: isAdmin ? 'admin' : (authResult?.identity?.keyId || null),
+        tier: isAdmin ? 3 : (authResult?.tier || 1)
+    };
 
     const hasAuthAttempt = Boolean(req.headers?.['x-api-key'] || (authHeader && !isAdmin));
     if (hasAuthAttempt && !isAuthenticated) {
-        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Valid B2B API key required for Brand Protection.' });
+        return res.status(401).json({ error: 'UNAUTHORIZED', code: 'VERIFY_LOCK_INVALID_KEY', message: 'Valid B2B API key required for Brand Protection.' });
     }
 
     const url = req.url || '';
     const queryAction = req.query?.action;
     const path = url.split('?')[0].toLowerCase();
 
+    if (req.method === 'POST' && (queryAction === 'verify-key' || path.includes('/verify-key'))) {
+        return verifyAuthorityKeyEndpoint(req, res);
+    }
+    if (req.method === 'POST' && (queryAction === 'verify-corporate-email' || path.includes('/verify-corporate-email'))) {
+        return verifyCorporateEmailEndpoint(req, res);
+    }
+
     const isStateChangingPost = req.method === 'POST' && (
         queryAction === 'takedown' || 
         queryAction === 'request-takedown' || 
         path.includes('/takedown') || 
         queryAction === 'report-threat' || 
-        path.includes('/report-threat')
+        path.includes('/report-threat') ||
+        queryAction === 'whitelist' ||
+        path.includes('/whitelist')
     );
 
     if (isStateChangingPost && !isAuthenticated) {
         return res.status(401).json({
             error: 'UNAUTHORIZED',
             code: 'ENTERPRISE_KEY_REQUIRED',
-            message: 'Initiating automated CERT-In Section 70B takedowns or threat ingestion requires an active Enterprise B2B API Key.',
-            action_required: 'Please provide x-api-key header or contact sales@verify-pulse.com for institutional provisioning.'
+            message: 'Modifying whitelists, initiating takedowns, or flagging threats requires an active VerifyPulse Authority Key.',
+            action_required: 'Please unlock with your Authorised Officer Key.'
         });
     }
 
@@ -1076,10 +2184,37 @@ export default async function handler(req, res) {
                 message: 'Invalid bank or NBFC brand identifier. Must be 2-50 alphanumeric characters.'
             });
         }
+        // Strict Single-Tenant Lock Enforcement (VERIFY-LOCK)
+        if (isAuthenticated && !isUnrestrictedTenantId(boundTenant)) {
+            const lockedSlug = sanitizeBrandId(resolveCanonicalBrand(boundTenant) || boundTenant);
+            const reqCanonical = sanitizeBrandId(resolveCanonicalBrand(rawBankId) || sanitized);
+            const reqRoots = extractBrandRoots(rawBankId);
+            if (reqCanonical !== lockedSlug && !reqRoots.includes(lockedSlug)) {
+                return res.status(403).json({
+                    error: 'TENANT_LOCK_VIOLATION',
+                    code: 'VERIFY_LOCK_DENIED',
+                    bound_tenant: lockedSlug,
+                    message: `Access denied: your VerifyPulse key is locked exclusively to '${lockedSlug}'.`
+                });
+            }
+        }
         if (req.query) req.query.bank_id = sanitized;
         if (req.body) req.body.bank_id = sanitized;
+    } else if (isAuthenticated && !isUnrestrictedTenantId(boundTenant)) {
+        const lockedSlug = sanitizeBrandId(resolveCanonicalBrand(boundTenant) || boundTenant);
+        if (req.query) req.query.bank_id = lockedSlug;
+        if (req.body) req.body.bank_id = lockedSlug;
     }
 
+    if (queryAction === 'access-requests' || path.includes('/access-requests')) {
+        return handleAccessRequestsEndpoint(req, res);
+    }
+    if (queryAction === 'whitelist' || path.includes('/whitelist')) {
+        return handleTenantWhitelist(req, res);
+    }
+    if (req.method === 'GET' && (queryAction === 'retry-ssl' || path.includes('/retry-ssl'))) {
+        return retryBrandSslEndpoint(req, res);
+    }
     if (req.method === 'GET' && (queryAction === 'metrics' || queryAction === 'dashboard' || path.includes('/metrics') || path.endsWith('metrics') || path.includes('/dashboard'))) {
         return getThreatMetrics(req, res);
     }

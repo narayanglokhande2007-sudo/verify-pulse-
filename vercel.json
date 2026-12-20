@@ -64,6 +64,14 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/radar-lab-staging.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/radar-lab-staging.html"
+    },
+    {
       "source": "/api/create_order",
       "destination": "/api/billing?action=create_order"
     },
@@ -90,6 +98,26 @@
     {
       "source": "/api/brand-protection/export-report",
       "destination": "/api/brand_protection_api?action=export-report"
+    },
+    {
+      "source": "/api/brand-protection/verify-key",
+      "destination": "/api/brand_protection_api?action=verify-key"
+    },
+    {
+      "source": "/api/brand-protection/verify-corporate-email",
+      "destination": "/api/brand_protection_api?action=verify-corporate-email"
+    },
+    {
+      "source": "/api/brand-protection/whitelist",
+      "destination": "/api/brand_protection_api?action=whitelist"
+    },
+    {
+      "source": "/api/brand-protection/retry-ssl",
+      "destination": "/api/brand_protection_api?action=retry-ssl"
+    },
+    {
+      "source": "/api/brand-protection/access-requests",
+      "destination": "/api/brand_protection_api?action=access-requests"
     }
   ],
   "crons": [

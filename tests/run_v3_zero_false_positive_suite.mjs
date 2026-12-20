@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import {
+    INDIA_BFSI_DOMAIN_PATTERNS,
+    isBrandMatch,
+    enrichThreatsWithLiveProof,
+    applyWatchdogSnapshots
+} from '../api/brand_protection_api.js';
+
+function jsonResponse(obj, status = 200) {
+    return new Response(JSON.stringify(obj), {
+        status,
+        headers: { 'content-type': 'application/json' }
+    });
+}
+
+function htmlResponse(html, status = 200, extraHeaders = {}) {
+    return new Response(html, {
+        status,
+        headers: { 'content-type': 'text/html; charset=utf-8', ...extraHeaders }
+    });
+}
+
+async function runSuite() {
+    let passed = 0;
+
+    // 1. Pattern breadth (VerifyPulse v3.0: 55+ patterns)
+    assert.ok(INDIA_BFSI_DOMAIN_PATTERNS.length >= 55, `Expected >= 55 patterns, got ${INDIA_BFSI_DOMAIN_PATTERNS.length}`);
+    passed++;
+
+    // 2. Unrelated domain exclusion (100timesbitcoins.com must NEVER match 'sbi')
+    assert.equal(isBrandMatch('https://100timesbitcoins.com', 'sbi'), false, '100timesbitcoins.com must not match sbi');
+    assert.equal(isBrandMatch('https://sbi-kyc-update.in', 'sbi'), true, 'sbi-kyc-update.in must match sbi');
+    passed++;
+
+    // 3. Deterministic 5-Gate Forensic Proof Classification Suite (mocked DoH + HTTP)
+    const dohFixtures = {
+        'navi.com:A': [{ type: 1, data: '13.235.10.20' }],
+        'navi.com:NS': [{ type: 2, data: 'ns-1.awsdns.com.' }],
+        'sbi.co.in:A': [{ type: 1, data: '103.10.20.30' }],
+        'sbi.co.in:NS': [{ type: 2, data: 'ns1.sbi.co.in.' }],
+        'naviloan.com:NS': [{ type: 2, data: 'dns1.registrar-servers.com.' }],
+        'naviloan.com:MX': [],
+        'naviloan.com:TXT': [],
+        'naviapp.com:NS': [{ type: 2, data: 'ns1.eftydns.com.' }],
+        'naviapp.com:MX': [],
+        'naviapp.com:TXT': [],
+        'sbiloan.com:NS': [{ type: 2, data: 'ns1.afternic.com.' }],
+        'sbiloan.com:MX': [{ type: 15, data: '0 .' }],
+        'sbiloan.com:TXT': [{ type: 16, data: '"v=spf1 -all"' }],
+        'naviapp.in:NS': [{ type: 2, data: 'ns1.vercel-dns.com.' }],
+        'naviapp.in:MX': [{ type: 15, data: '10 mx.zoho.in.' }],
+        'naviapp.in:TXT': [{ type: 16, data: '"v=spf1 include:zohomail.in ~all"' }],
+        'navi-kyc-update.in:NS': [{ type: 2, data: 'ns1.cloudflare.com.' }],
+        'navi-kyc-update.in:MX': [],
+        'navi-kyc-update.in:TXT': []
+    };
+
+    const httpFixtures = {
+        'https://naviloan.com/': () => new Response(null, {
+            status: 301,
+            headers: { location: 'https://www.earnest.com/nri/refinance-student-loans' }
+        }),
+        'https://naviapp.com/': () => htmlResponse('<html><head><title>NaviApp.com is for sale</title></head><body>Buy this domain via Dan.com</body></html>', 200),
+        'https://sbiloan.com/': () => htmlResponse('<html><head><title>sbiloan.com - Afternic</title></head><body>This domain may be for sale at Afternic</body></html>', 200),
+        'https://naviapp.in/': () => htmlResponse('<html><body>404 DEPLOYMENT_NOT_FOUND</body></html>', 404),
+        'https://navi-kyc-update.in/': () => htmlResponse('<html><head><title>Navi Instant Loan KYC Verification</title></head><body><h1>Update Navi KYC</h1><form><input type="tel" name="phone" /> Enter OTP and PAN card number</form></body></html>', 200)
+    };
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+        const u = String(url);
+        if (u.startsWith('https://dns.google/resolve?')) {
+            const parsed = new URL(u);
+            const name = parsed.searchParams.get('name')?.toLowerCase();
+            const type = parsed.searchParams.get('type')?.toUpperCase();
+            return jsonResponse({ Answer: dohFixtures[`${name}:${type}`] || [] });
+        }
+        if (httpFixtures[u]) {
+            return httpFixtures[u]();
+        }
+        return htmlResponse('', 404);
+    };
+
+    try {
+        const naviItems = [
+            { domain: 'navi.com', ip: '13.235.10.20', source: 'crt.sh' },
+            { domain: 'naviloan.com', ip: '3.220.1.5', source: 'Google DoH' },
+            { domain: 'naviapp.com', ip: '185.53.177.50', source: 'Google DoH' },
+            { domain: 'naviapp.in', ip: '76.76.21.21', source: 'Google DoH' },
+            { domain: 'navi-kyc-update.in', ip: '104.21.8.12', source: 'Google DoH' }
+        ];
+        await enrichThreatsWithLiveProof(naviItems, 'navi', ['navi', 'navifinance'], []);
+
+        const byDom = Object.fromEntries(naviItems.map(i => [i.domain, i]));
+        assert.equal(byDom['navi.com'].evidence_bucket, 'OFFICIAL_INFRA', 'navi.com should classify as OFFICIAL_INFRA');
+        assert.equal(byDom['naviloan.com'].evidence_bucket, 'REVIEW', 'naviloan.com redirecting to earnest.com must stay in REVIEW');
+        assert.equal(byDom['naviapp.com'].evidence_bucket, 'REVIEW', 'Parked eftydns naviapp.com must stay in REVIEW');
+        assert.equal(byDom['naviapp.in'].evidence_bucket, 'CONFIRMED', 'naviapp.in with mx.zoho.in + ~all SPF must classify as CONFIRMED');
+        assert.ok(byDom['naviapp.in'].confidence_score >= 0.90, 'naviapp.in confidence must be >= 0.90');
+        assert.equal(byDom['navi-kyc-update.in'].evidence_bucket, 'CONFIRMED', 'Live India KYC lure must classify as CONFIRMED');
+        assert.ok(byDom['navi-kyc-update.in'].confidence_score >= 0.90, 'Live India KYC lure confidence must be >= 0.90');
+        passed += 5;
+
+        const sbiItems = [
+            { domain: 'sbiloan.com', ip: '15.197.148.33', source: 'Google DoH' }
+        ];
+        await enrichThreatsWithLiveProof(sbiItems, 'sbi', ['sbi', 'sbibank'], []);
+        assert.equal(sbiItems[0].evidence_bucket, 'REVIEW', 'sbiloan.com with Afternic NS + Null-MX 0 . + v=spf1 -all MUST stay in REVIEW');
+        passed++;
+    } finally {
+        globalThis.fetch = origFetch;
+    }
+
+    // 4. Watchdog state-change delta detection
+    const baselineSnap = applyWatchdogSnapshots([
+        { domain: 'naviapp.in', ip: '76.76.21.21', dns_ns: ['ns1.vercel-dns.com'], dns_mx: [], evidence_bucket: 'REVIEW' }
+    ], 'navi', {});
+    const changedItems = [
+        { domain: 'naviapp.in', ip: '104.21.99.88', dns_ns: ['ns1.vercel-dns.com'], dns_mx: ['10 mx.zoho.in'], evidence_bucket: 'CONFIRMED' }
+    ];
+    applyWatchdogSnapshots(changedItems, 'navi', baselineSnap);
+    assert.ok(changedItems[0].state_change_alert && changedItems[0].state_change_alert.includes('IP changed'), 'Watchdog must report IP change');
+    assert.ok(changedItems[0].state_change_alert.includes('Mail routing changed'), 'Watchdog must report MX activation');
+    assert.ok(changedItems[0].state_change_alert.includes('Proof bucket shifted'), 'Watchdog must report bucket shift');
+    passed++;
+
+    console.log(`ALL ${passed} V3 ZERO-FALSE-POSITIVE SUITE CHECKS PASSED`);
+}
+
+runSuite().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});

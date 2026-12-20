@@ -135,23 +135,28 @@ export default async function handler(req, res) {
         }
         
         const suspiciousDomains = new Set();
+        const officialAssetsFound = new Set();
         const now = new Date();
+        const lookbackHours = Number(body.lookbackHours) > 0 ? Number(body.lookbackHours) : 0;
         
         if (Array.isArray(data)) {
-            for (const entry of data) {
+            for (const entry of data.slice(0, 80)) {
                 const entryDate = new Date(entry.not_before);
                 const hoursDiff = isNaN(entryDate.getTime()) ? 9999 : (now - entryDate) / (1000 * 60 * 60);
                 
-                if (hoursDiff >= -2 && hoursDiff <= 72) { // 72-hour fresh certificate window (clock-skew safe)
+                if (lookbackHours === 0 || (hoursDiff >= -2 && hoursDiff <= lookbackHours)) {
                     const domainNames = String(entry.name_value).split(/[\n\r,]+/);
                     for (let d of domainNames) {
                         d = d.trim().toLowerCase().replace(/^\*\./, '');
-                        if (!d) continue;
+                        if (!d || !d.includes('.')) continue;
                         const isOfficial = officialDomains.some((od) => {
                             const normOd = String(od || '').trim().toLowerCase();
                             return normOd && (d === normOd || d.endsWith(`.${normOd}`));
                         });
-                        if (isOfficial) continue;
+                        if (isOfficial) {
+                            officialAssetsFound.add(d);
+                            continue;
+                        }
                         suspiciousDomains.add(d);
                     }
                 }
@@ -162,11 +167,13 @@ export default async function handler(req, res) {
 
         // Active DNS Resolution for top discoveries using Google DoH
         let verifiedPostures = [];
+        let dohFailures = 0;
         try {
-            const sample = discoveriesArray.slice(0, 5);
+            const sample = discoveriesArray.slice(0, 12);
             verifiedPostures = await Promise.all(sample.map(async (domain) => {
                 try {
                     const dohRes = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`);
+                    if (!dohRes.ok) { dohFailures += 1; return { domain, live: false, ip: null, posture: 'DOH_HTTP_ERROR' }; }
                     const dohData = await dohRes.json();
                     const aRecord = dohData?.Answer?.find(a => a.type === 1);
                     return {
@@ -176,18 +183,28 @@ export default async function handler(req, res) {
                         posture: aRecord?.data ? 'ACTIVE_RESOLVING_THREAT' : 'REGISTERED_PENDING_DNS'
                     };
                 } catch {
-                    return { domain, live: false, ip: null, posture: 'UNRESOLVED' };
+                    dohFailures += 1;
+                    return { domain, live: false, ip: null, posture: 'DOH_FAILED' };
                 }
             }));
-        } catch {}
+        } catch {
+            dohFailures += 1;
+        }
+
+        const scanHealth = {
+            overall_status: dohFailures === 0 ? 'VERIFIED_COMPLETE' : 'PARTIAL_WARNING',
+            warning_message: dohFailures > 0 ? `SSL CT logs OK, but ${dohFailures} live DoH resolution check(s) failed.` : null
+        };
 
         const result = {
             keywordMonitor: keyword,
-            scanWindow: 'Last 72 Hours',
+            scanWindow: lookbackHours > 0 ? `Last ${lookbackHours} Hours` : 'Full Recent SSL CT Index',
             totalNewThreatsFound: suspiciousDomains.size,
+            officialAssetsFound: Array.from(officialAssetsFound).slice(0, 30),
             suspiciousDomains: discoveriesArray,
             activeThreatVerification: verifiedPostures,
-            status: 'ACTIVE_ZERO_DAY_MONITORING',
+            status: scanHealth.overall_status === 'VERIFIED_COMPLETE' ? 'ACTIVE_ZERO_DAY_MONITORING' : 'PARTIAL_SCAN_WARNING',
+            scan_health: scanHealth,
             monitoredAt: new Date().toISOString()
         };
 
@@ -195,14 +212,21 @@ export default async function handler(req, res) {
         return res.status(200).json(result);
 
     } catch (error) {
-        // Fallback response with structured status instead of fatal 500
+        const isTimeout = error?.name === 'AbortError';
         const fallbackResult = {
             keywordMonitor: keyword,
-            scanWindow: 'Live Telemetry Fallback',
+            scanWindow: 'Failed / Upstream Unavailable',
             totalNewThreatsFound: 0,
+            officialAssetsFound: [],
             suspiciousDomains: [],
-            status: 'STANDBY_NEXT_CYCLE',
-            note: 'CT global upstream busy; queue active for continuous background poll.',
+            status: 'PARTIAL_SCAN_WARNING',
+            scan_health: {
+                overall_status: 'PARTIAL_WARNING',
+                warning_message: isTimeout
+                    ? 'SSL CT Log server (crt.sh) timed out after 8s — scan incomplete.'
+                    : `SSL CT Log server (crt.sh) failed or unreachable: ${error?.message || 'unknown error'}`
+            },
+            note: 'SSL upstream server did not respond; do not treat 0 hits as clean.',
             monitoredAt: new Date().toISOString()
         };
         return res.status(200).json(fallbackResult);
