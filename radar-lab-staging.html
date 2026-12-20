@@ -6943,9 +6943,9 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             try {
                 renderManualEvidencePanel(item.domain, null);
                 loadManualEvidenceForDomain(item.domain);
-                const resp = await fetch('/api/brand-protection/visual-inspect', {
+                const resp = await fetchWithTimeout('/api/brand-protection/visual-inspect', 24000, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getSessionB2bHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({
                         domain: item.domain,
                         brand: activeBrand,

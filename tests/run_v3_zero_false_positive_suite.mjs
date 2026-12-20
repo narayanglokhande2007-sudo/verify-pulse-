@@ -4,7 +4,8 @@ import {
     isBrandMatch,
     enrichThreatsWithLiveProof,
     applyWatchdogSnapshots,
-    handleManualEvidenceEndpoint
+    handleManualEvidenceEndpoint,
+    handleVisualInspectEndpoint
 } from '../api/brand_protection_api.js';
 
 function jsonResponse(obj, status = 200) {
@@ -184,6 +185,70 @@ async function runSuite() {
         body: { bank_id: 'navi', domain: 'naviapp.in', action: 'delete' }
     }, rDel);
     assert.equal(rDel.result.statusCode, 200);
+    passed += 3;
+
+    // 6. Phase 2 Browserless Cloud Screenshot Engine + CAPTCHA Compliance Guard
+    const rSsrfVis = mockRes();
+    await handleVisualInspectEndpoint({
+        method: 'POST',
+        headers: {},
+        body: { domain: '127.0.0.1', brand: 'navi' }
+    }, rSsrfVis);
+    assert.equal(rSsrfVis.result.statusCode, 400, 'SSRF private host must be rejected with 400');
+
+    const prevBToken = process.env.BROWSERLESS_API_TOKEN;
+    process.env.BROWSERLESS_API_TOKEN = 'test_browserless_token_123';
+    const blCalls = [];
+    const origFetch2 = globalThis.fetch;
+    globalThis.fetch = async (url, opts) => {
+        const u = String(url);
+        if (u.startsWith('https://dns.google/resolve?')) {
+            return jsonResponse({ Answer: [{ type: 1, data: '104.21.8.12' }] });
+        }
+        if (u.startsWith('https://production-sfo.browserless.io/screenshot')) {
+            blCalls.push(JSON.parse(opts.body).url);
+            const jpgBytes = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(260, 2)]);
+            return new Response(jpgBytes, { status: 200, headers: { 'content-type': 'image/jpeg' } });
+        }
+        if (u === 'https://captcha-bank.in/') {
+            return htmlResponse('<html><title>Just a moment...</title><body>Verify you are human</body></html>', 403);
+        }
+        if (u === 'https://navi-kyc-update.in/') {
+            return htmlResponse('<html><title>Navi Instant Loan KYC</title><body>Enter OTP &amp; PAN</body></html>', 200);
+        }
+        return htmlResponse('<html><title>Navi Official</title><body>Welcome</body></html>', 200);
+    };
+    try {
+        const rCap = mockRes();
+        await handleVisualInspectEndpoint({
+            method: 'POST',
+            headers: {},
+            _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
+            body: { domain: 'captcha-bank.in', brand: 'navi' }
+        }, rCap);
+        assert.equal(rCap.result.statusCode, 200);
+        assert.equal(rCap.result.body.captcha_blocked, true);
+        assert.equal(rCap.result.body.suspect.screenshot_url, null, 'MUST NOT call Browserless for CAPTCHA-gated suspect domain');
+        assert.equal(blCalls.includes('https://captcha-bank.in/'), false);
+
+        blCalls.length = 0;
+        const rLiveBl = mockRes();
+        await handleVisualInspectEndpoint({
+            method: 'POST',
+            headers: {},
+            _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
+            body: { domain: 'navi-kyc-update.in', brand: 'navi' }
+        }, rLiveBl);
+        assert.equal(rLiveBl.result.statusCode, 200);
+        assert.equal(rLiveBl.result.body.verdict, 'CONFIRMED_SCAM');
+        assert.equal(rLiveBl.result.body.screenshot_provider, 'browserless');
+        assert.ok(String(rLiveBl.result.body.suspect.screenshot_url || '').startsWith('data:image/jpeg;base64,'));
+        assert.ok(blCalls.includes('https://navi-kyc-update.in/'));
+    } finally {
+        globalThis.fetch = origFetch2;
+        if (prevBToken === undefined) delete process.env.BROWSERLESS_API_TOKEN;
+        else process.env.BROWSERLESS_API_TOKEN = prevBToken;
+    }
     passed += 3;
 
     console.log(`ALL ${passed} V3 ZERO-FALSE-POSITIVE SUITE CHECKS PASSED`);

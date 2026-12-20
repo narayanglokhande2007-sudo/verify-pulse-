@@ -2114,8 +2114,48 @@ async function inspectUrlOnCloud(targetHost) {
     return out;
 }
 
+function getBrowserlessConfig() {
+    const token = String(process.env.BROWSERLESS_API_TOKEN || process.env.BROWSERLESS_API_KEY || '').trim();
+    const rawEndpoint = String(process.env.BROWSERLESS_ENDPOINT || 'https://production-sfo.browserless.io/screenshot').trim();
+    const endpoint = /^https:\/\/[a-z0-9.-]+(?:\/[^\s?#]*)?$/i.test(rawEndpoint)
+        ? rawEndpoint
+        : 'https://production-sfo.browserless.io/screenshot';
+    return token ? { token, endpoint } : null;
+}
+
+async function captureBrowserlessScreenshot(targetUrl, cfg) {
+    if (!cfg || !cfg.token || !String(targetUrl || '').startsWith('https://')) return null;
+    try {
+        const res = await fetch(`${cfg.endpoint}?token=${encodeURIComponent(cfg.token)}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-cache'
+            },
+            body: JSON.stringify({
+                url: targetUrl,
+                viewport: { width: 1280, height: 800 },
+                gotoOptions: { waitUntil: 'domcontentloaded', timeout: 6500 },
+                options: { fullPage: false, type: 'jpeg', quality: 78 }
+            }),
+            signal: AbortSignal.timeout(9000)
+        });
+        if (!res.ok) return null;
+        const ct = String(res.headers.get('content-type') || '').toLowerCase();
+        const ab = await res.arrayBuffer();
+        const buf = Buffer.from(ab);
+        if (buf.length < 200 || buf.length > 560000) return null;
+        const fmt = ct.includes('png') ? 'png' : 'jpeg';
+        return `data:image/${fmt};base64,${buf.toString('base64')}`;
+    } catch {
+        return null;
+    }
+}
+
 export async function handleVisualInspectEndpoint(req, res) {
-    const rl = enforceRateLimit(req, { scope: 'b2b:visual_inspect', limit: 20, windowMs: 60 * 1000 });
+    const isAuth = Boolean(req._b2bAuth?.isAuthenticated);
+    const browserlessCfg = getBrowserlessConfig();
+    const rl = enforceRateLimit(req, { scope: 'b2b:visual_inspect', limit: isAuth ? 12 : 20, windowMs: 60 * 1000 });
     if (!rl.allowed) {
         return res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many visual inspections. Please wait a minute and try again.' });
     }
@@ -2139,6 +2179,22 @@ export async function handleVisualInspectEndpoint(req, res) {
         officialSafe ? inspectUrlOnCloud(officialDom) : Promise.resolve({ ok: false, http_code: 0, final_url: `https://${officialDom}/`, final_host: officialDom, title: '', snippet: '', captcha_blocked: false })
     ]);
 
+    let suspectShot = null;
+    let officialShot = null;
+    const canCloudShot = Boolean(browserlessCfg && isAuth);
+    if (canCloudShot) {
+        const [sPng, oPng] = await Promise.all([
+            (suspectInspect.http_code > 0 && !suspectInspect.captcha_blocked)
+                ? captureBrowserlessScreenshot(`https://${dom}/`, browserlessCfg)
+                : Promise.resolve(null),
+            (officialSafe && officialInspect.http_code > 0 && !officialInspect.captcha_blocked)
+                ? captureBrowserlessScreenshot(`https://${officialDom}/`, browserlessCfg)
+                : Promise.resolve(null)
+        ]);
+        suspectShot = sPng;
+        officialShot = oPng;
+    }
+
     const lowerText = `${suspectInspect.title} ${suspectInspect.snippet}`.toLowerCase();
     const finalHost = String(suspectInspect.final_host || dom).toLowerCase();
     const highlights = [];
@@ -2158,7 +2214,9 @@ export async function handleVisualInspectEndpoint(req, res) {
 
     let verdict = 'NEEDS_MANUAL_CHECK';
     let confidence = 65;
-    let summary = 'Live HTML & redirect audit completed on cloud (for live PNG browser screenshots, use local staging).';
+    let summary = canCloudShot
+        ? 'Cloud browser inspection completed.'
+        : 'Live HTML & redirect audit completed on cloud.';
 
     if (suspectInspect.captcha_blocked) {
         verdict = 'NEEDS_MANUAL_CHECK';
@@ -2192,7 +2250,12 @@ export async function handleVisualInspectEndpoint(req, res) {
         highlights.push('Web server returned HTTP 404 (no public landing page displayed). Check MX/SPF mail proof.');
         summary = 'Web server showed HTTP 404 — rely on unauthorized MX/SPF mail proof before takedown.';
     }
-    highlights.push('Note: Full PNG image capture requires local Edge staging runtime; cloud completed live HTML & redirect verification.');
+
+    if (!browserlessCfg) {
+        highlights.push('Note: Add BROWSERLESS_API_TOKEN in Vercel Environment Variables to enable remote PNG/JPEG screenshots for all officers.');
+    } else if (!isAuth) {
+        highlights.push('Unlock with VerifyPulse Authority Key to enable live cloud screenshots.');
+    }
 
     return res.status(200).json({
         domain: dom,
@@ -2201,7 +2264,8 @@ export async function handleVisualInspectEndpoint(req, res) {
         verdict,
         confidence,
         captcha_blocked: suspectInspect.captcha_blocked,
-        cloud_audit_only: true,
+        cloud_audit_only: !canCloudShot,
+        screenshot_provider: canCloudShot ? 'browserless' : 'none',
         summary,
         captured_at: new Date().toISOString(),
         suspect: {
@@ -2210,7 +2274,7 @@ export async function handleVisualInspectEndpoint(req, res) {
             final_host: finalHost,
             http_status: suspectInspect.http_code,
             title: suspectInspect.title,
-            screenshot_url: null,
+            screenshot_url: suspectShot,
             highlights
         },
         official: {
@@ -2218,7 +2282,7 @@ export async function handleVisualInspectEndpoint(req, res) {
             final_url: officialInspect.final_url,
             http_status: officialInspect.http_code,
             title: officialInspect.title,
-            screenshot_url: null
+            screenshot_url: officialShot
         }
     });
 }
