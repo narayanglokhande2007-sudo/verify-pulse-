@@ -33,6 +33,15 @@ body {
 a { color: #0f172a; font-weight: 500; text-decoration-color: rgba(15, 23, 42, 0.35); }
 a:hover { color: var(--vp-ink-strong); text-decoration-color: #0f172a; }
 a:focus-visible, button:focus-visible { outline: 2px solid #0f172a; outline-offset: 3px; }
+code {
+  font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #0f172a;
+}
 
 .vp-shell { width: min(1160px, calc(100% - 32px)); margin: 0 auto; }
 

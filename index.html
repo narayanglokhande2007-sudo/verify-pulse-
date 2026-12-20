@@ -565,6 +565,11 @@
             font-size: 14px;
             color: #020617;
             text-decoration: none;
+            background: transparent;
+            border: none;
+            width: 100%;
+            text-align: left;
+            font-family: inherit;
             transition: all 0.2s var(--ease-spring);
             cursor: pointer;
         }
@@ -615,6 +620,11 @@
             font-weight: 400;
             color: #24382c;
             text-decoration: none;
+            background: transparent;
+            border: none;
+            width: 100%;
+            text-align: left;
+            font-family: inherit;
             transition: all 0.25s var(--ease-spring);
             cursor: pointer;
         }
@@ -4495,24 +4505,43 @@
                 background: rgba(248, 250, 252, 0.94);
             }
             .vp-front-topbar-inner {
-                padding: 10px 16px;
-                gap: 10px;
+                padding: 8px 14px;
+                gap: 8px;
+            }
+            .vp-front-brand-btn img {
+                width: 30px !important;
+                height: 30px !important;
             }
             .vp-front-brand-btn span {
                 font-size: 18px !important;
             }
             .vp-front-topbar-cta {
-                padding: 8px 13px !important;
-                font-size: 12.5px !important;
+                padding: 7px 11px !important;
+                font-size: 12px !important;
+                white-space: nowrap;
             }
             .vp-front-nav {
                 order: 3;
                 flex: 1 0 100%;
-                gap: 18px;
-                padding-top: 8px;
+                gap: 11px;
+                padding-top: 6px;
+                padding-bottom: 2px;
                 border-top: 1px solid rgba(15, 23, 42, 0.08);
-                justify-content: flex-start;
+                justify-content: space-between;
+                flex-wrap: nowrap;
                 overflow-x: auto;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+                -webkit-overflow-scrolling: touch;
+            }
+            .vp-front-nav::-webkit-scrollbar {
+                display: none;
+            }
+            .vp-front-nav-link {
+                white-space: nowrap;
+                flex-shrink: 0;
+                font-size: 13px;
+                padding: 4px 2px;
             }
             .vp-front-hero {
                 padding: 26px 0 32px 0;
@@ -4896,6 +4925,7 @@
                         <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('services')">Services</button>
                         <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('privacy')">Privacy Policy</button>
                         <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('enterprise')">Enterprise &amp; API</button>
+                        <a href="brand-protection.html" class="vp-front-nav-link" style="text-decoration: none;">Brand RADAR Overview</a>
                         <button type="button" class="vp-front-nav-link" onclick="showGatewayStage(1)" style="color: #020617; font-weight: 600;">Launch Brand Monitoring &rarr;</button>
                     </div>
                 </footer>
@@ -5077,15 +5107,23 @@
                 </label>
 
                 <div style="margin-top: 16px;">
-                    <label for="vpGuestCorpEmail" style="display: block; font-size: 12px; font-weight: 600; color: #020617; margin-bottom: 5px;">Official Corporate Email ID * <span style="font-weight: 400; color: #475569;">(Personal Gmail / Yahoo / Outlook IDs are rejected)</span></label>
+                    <label for="vpGuestCorpEmail" style="display: block; font-size: 13px; font-weight: 600; color: #020617; margin-bottom: 5px;">Official Corporate Email ID * <span style="font-weight: 400; color: #475569;">(Personal Gmail / Yahoo / Outlook IDs are rejected)</span></label>
                     <input type="email" id="vpGuestCorpEmail" class="verify-lab-input" placeholder="e.g. rajesh.kulkarni@yourbank.in" style="width: 100%;" onkeydown="if(event.key==='Enter'){submitGuestAccessRequest();}">
                 </div>
 
-                <div id="vpGuestStage3Err" style="display: none; margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: rgba(254, 226, 226, 0.9); border: 1px solid rgba(239, 68, 68, 0.35); color: #991b1b; font-size: 12.5px;"></div>
+                <div id="vpGuestOtpRow" style="display: none; margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,0.88); border: 1px solid rgba(15,23,42,0.16);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                        <label for="vpGuestOtpInput" style="font-size: 13px; font-weight: 600; color: #020617;">6-Digit Verification Code Sent to Your Corporate Inbox *</label>
+                        <button type="button" id="btnResendGuestOtp" onclick="resendGuestEmailOtp()" style="background: none; border: none; padding: 0; font-size: 12.5px; font-weight: 600; color: #0f172a; text-decoration: underline; cursor: pointer;">Resend Code</button>
+                    </div>
+                    <input type="text" id="vpGuestOtpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="verify-lab-input" placeholder="Enter 6-digit code from email" style="width: 100%; font-family: var(--font-mono); letter-spacing: 0.18em; font-size: 16px;" onkeydown="if(event.key==='Enter'){submitGuestAccessRequest();}">
+                </div>
+
+                <div id="vpGuestStage3Err" style="display: none; margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: rgba(254, 226, 226, 0.9); border: 1px solid rgba(239, 68, 68, 0.35); color: #991b1b; font-size: 13px;"></div>
 
                 <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
                     <button type="button" class="vp-gw-primary-btn magnetic-btn" id="btnSubmitGuestRequest" onclick="submitGuestAccessRequest()">
-                        <span>Verify Corporate Email &amp; Start 72h Review</span>
+                        <span>Send 6-Digit Inbox Verification Code</span>
                         <span aria-hidden="true">&rarr;</span>
                     </button>
                 </div>
@@ -5119,10 +5157,10 @@
                     <div id="vpTimerEmailBadges" style="margin-top: 10px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;"></div>
                 </div>
 
-                <div id="vpTimerSummary" style="padding: 14px 16px; border-radius: 14px; background: rgba(248,250,252,0.85); border: 1px solid rgba(226,232,240,0.9); font-size: 12.5px; line-height: 1.6; color: #334155; margin-bottom: 16px;"></div>
+                <div id="vpTimerSummary" style="padding: 14px 16px; border-radius: 14px; background: rgba(248,250,252,0.85); border: 1px solid rgba(226,232,240,0.9); font-size: 13.5px; line-height: 1.6; color: #334155; margin-bottom: 16px;"></div>
 
-                <div style="padding: 10px 14px; border-radius: 12px; background: rgba(255,251,235,0.9); border: 1px solid rgba(245,158,11,0.4); font-size: 12px; color: #78350f; margin-bottom: 18px;">
-                    <strong>Staging Note (Point 1 Queued):</strong> Your corporate email passed domain &amp; MX validation cleanly. Automated email &amp; persistent alert queue dispatch to the founder will activate in the next phase (Remaining Work: Point 1).
+                <div style="padding: 12px 15px; border-radius: 12px; background: rgba(236,253,245,0.9); border: 1px solid rgba(16,185,129,0.35); font-size: 13px; color: #065f46; margin-bottom: 18px;">
+                    <strong>Verified &amp; Queued:</strong> Your corporate inbox OTP and domain MX checks passed. Your request is logged in the persistent officer review queue and alerted to Founder@verify-pulse.com.
                 </div>
 
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
@@ -5146,7 +5184,7 @@
                 <ul class="sidebar-nav-menu" id="sidebarNavList">
                     <!-- Main Item: Home (Active by Default) -->
                     <li class="nav-root-item">
-                        <a href="javascript:void(0)" class="nav-item-btn active magnetic-btn" id="navItemHome" onclick="selectNavHome()">
+                        <button type="button" class="nav-item-btn active magnetic-btn" id="navItemHome" onclick="selectNavHome()">
                             <div class="nav-item-left">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
                                 <div class="nav-item-text">
@@ -5155,7 +5193,7 @@
                                 </div>
                             </div>
                             <span class="pulse-dot" style="background: #10b981; width: 6px; height: 6px;"></span>
-                        </a>
+                        </button>
                     </li>
 
                     <!-- Sub-item: Details with Chevron & Nested Accordion for 7 Items -->
@@ -5176,67 +5214,67 @@
                         <!-- Nested 7 Categories List -->
                         <ul class="accordion-nested-list" id="detailsSubNavList">
                             <li>
-                                <a href="javascript:void(0)" class="nav-subitem-btn magnetic-btn" id="sideNavBox1" onclick="openForensicDossier('cat1')">
+                                <button type="button" class="nav-subitem-btn magnetic-btn" id="sideNavBox1" onclick="openForensicDossier('cat1')">
                                     <span class="subitem-dot"></span>
                                     <div class="nav-item-text">
                                         <span class="nav-title-main" id="navTitle1">CAT 01 &middot; Hosting Infrastructure</span>
                                         <span class="nav-sub-desc" id="navSub1">Origin Telemetry &amp; ASN</span>
                                     </div>
-                                </a>
+                                </button>
                             </li>
                             <li>
-                                <a href="javascript:void(0)" class="nav-subitem-btn magnetic-btn" id="sideNavBox2" onclick="openForensicDossier('cat2')">
+                                <button type="button" class="nav-subitem-btn magnetic-btn" id="sideNavBox2" onclick="openForensicDossier('cat2')">
                                     <span class="subitem-dot red"></span>
                                     <div class="nav-item-text">
                                         <span class="nav-title-main" id="navTitle2">CAT 02 &middot; Domain Lifecycle</span>
                                         <span class="nav-sub-desc" id="navSub2">RDAP &amp; WHOIS Provenance</span>
                                     </div>
-                                </a>
+                                </button>
                             </li>
                             <li>
-                                <a href="javascript:void(0)" class="nav-subitem-btn magnetic-btn" id="sideNavBox3" onclick="openForensicDossier('cat3')">
+                                <button type="button" class="nav-subitem-btn magnetic-btn" id="sideNavBox3" onclick="openForensicDossier('cat3')">
                                     <span class="subitem-dot"></span>
                                     <div class="nav-item-text">
                                         <span class="nav-title-main" id="navTitle3">CAT 03 &middot; DNS &amp; Mail Rails</span>
                                         <span class="nav-sub-desc" id="navSub3">Routing &amp; Spoofing Defense</span>
                                     </div>
-                                </a>
+                                </button>
                             </li>
                             <li>
-                                <a href="javascript:void(0)" class="nav-subitem-btn magnetic-btn" id="sideNavBox4" onclick="openForensicDossier('cat4')">
+                                <button type="button" class="nav-subitem-btn magnetic-btn" id="sideNavBox4" onclick="openForensicDossier('cat4')">
                                     <span class="subitem-dot"></span>
                                     <div class="nav-item-text">
                                         <span class="nav-title-main" id="navTitle4">CAT 04 &middot; Certificate History</span>
                                         <span class="nav-sub-desc" id="navSub4">Zero-Day CT Logs &amp; CA</span>
                                     </div>
-                                </a>
+                                </button>
                             </li>
                             <li>
-                                <a href="javascript:void(0)" class="nav-subitem-btn magnetic-btn" id="sideNavBox5" onclick="openForensicDossier('cat5')">
+                                <button type="button" class="nav-subitem-btn magnetic-btn" id="sideNavBox5" onclick="openForensicDossier('cat5')">
                                     <span class="subitem-dot"></span>
                                     <div class="nav-item-text">
                                         <span class="nav-title-main" id="navTitle5">CAT 05 &middot; Binary Forensics</span>
                                         <span class="nav-sub-desc" id="navSub5">Android SHA-256 Signature</span>
                                     </div>
-                                </a>
+                                </button>
                             </li>
                             <li>
-                                <a href="javascript:void(0)" class="nav-subitem-btn magnetic-btn" id="sideNavBox6" onclick="openForensicDossier('cat6')">
+                                <button type="button" class="nav-subitem-btn magnetic-btn" id="sideNavBox6" onclick="openForensicDossier('cat6')">
                                     <span class="subitem-dot"></span>
                                     <div class="nav-item-text">
                                         <span class="nav-title-main" id="navTitle6">CAT 06 &middot; Brand Impersonation</span>
                                         <span class="nav-sub-desc" id="navSub6">Risk Classification Vector</span>
                                     </div>
-                                </a>
+                                </button>
                             </li>
                             <li>
-                                <a href="javascript:void(0)" class="nav-subitem-btn magnetic-btn" id="sideNavBox7" onclick="openForensicDossier('cat7')">
+                                <button type="button" class="nav-subitem-btn magnetic-btn" id="sideNavBox7" onclick="openForensicDossier('cat7')">
                                     <span class="subitem-dot"></span>
                                     <div class="nav-item-text">
                                         <span class="nav-title-main" id="navTitle7">CAT 07 &middot; Statutory Enforcement</span>
                                         <span class="nav-sub-desc" id="navSub7">CERT-In &amp; IT Act 66D Rail</span>
                                     </div>
-                                </a>
+                                </button>
                             </li>
                         </ul>
                     </li>
@@ -6998,6 +7036,10 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         async function loadManualEvidenceForDomain(dom) {
             const cleanDom = String(dom || '').trim().toLowerCase();
             if (!cleanDom) return null;
+            if (isGuestSandbox()) {
+                renderManualEvidencePanel(cleanDom, null);
+                return null;
+            }
             const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
             const cacheKey = `${targetBank}|${cleanDom}`;
             try {
@@ -7282,6 +7324,10 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         }
 
         async function runVisualScreenshotProof() {
+            if (isGuestSandbox()) {
+                showToast('Cloud visual inspection requires an active VerifyPulse Authority Key.');
+                return;
+            }
             const brandData = RADAR_DB[activeBrand] || RADAR_DB['navi'];
             const item = (brandData && brandData.items && brandData.items[activeThreatIdx]) ? brandData.items[activeThreatIdx] : null;
             if (!item || !item.domain) {
@@ -9441,7 +9487,12 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                       lastPortfolioCtHits.slice(0, 14).map(t => `- <b>${escapeHtml(t.domain)}</b> [kw: ${escapeHtml(t.matchedKeyword)}] · Age: ${escapeHtml(t.ageHours)}h · Issuer: ${escapeHtml(t.certificateIssuer)}`).join('<br>')
                     : `<b>Status: ${escapeHtml(json.status)}</b> | Keywords Monitored: ${escapeHtml(json.totalKeywordsMonitored)} | 0 non-official certificates found.${ctWarn}${offLine}`;
             } catch (err) {
-                outEl.innerHTML = `<b>Server /api/zeroday unavailable (${escapeHtml(err.message)}).</b> Run via local B2B staging server for CORS-free multi-keyword crt.sh scanning.`;
+                const msg = String(err?.message || '');
+                if (/tier|upgrade|scope|unauthorized|401|403/i.test(msg)) {
+                    outEl.innerHTML = `<b>Tier-2+ Portfolio Scope Required (${escapeHtml(msg)}):</b> Multi-keyword <code>/api/zeroday</code> scanning requires a Tier-2+ key with <code>b2b:zeroday</code> scope. Use the main <b>SCAN</b> bar above for standard RADAR brand monitoring.`;
+                } else {
+                    outEl.innerHTML = `<b>Could not reach /api/zeroday (${escapeHtml(msg)}).</b> Please retry in a few seconds.`;
+                }
             }
         }
 
@@ -9578,7 +9629,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             } catch (err) {
                 const digest = await computeCanonicalEvidenceDigest(item);
                 const routing = resolveAbuseRoutingProof(item.domain, [item.ns], item.host, item.abuse);
-                outEl.innerHTML = `<b>[CLIENT DRY-RUN SIMULATION — ${escapeHtml(err.message)}]</b><br>Target Abuse Desk: <b>${escapeHtml(routing.abuseEmail)}</b> (${escapeHtml(routing.provider)})<br>Routing Rule: ${escapeHtml(routing.matchedRule)}<br>Canonical SHA-256: ${escapeHtml(digest && digest.hex ? digest.hex : 'Unavailable')}`;
+                outEl.innerHTML = `<b>[CLIENT SHA-256 DIGEST PREVIEW ONLY — Server /api/takedown: ${escapeHtml(err.message)}]</b><br>Target Abuse Desk: <b>${escapeHtml(routing.abuseEmail)}</b> (${escapeHtml(routing.provider)})<br>Routing Rule: ${escapeHtml(routing.matchedRule)}<br>Canonical SHA-256: ${escapeHtml(digest && digest.hex ? digest.hex : 'Unavailable')}`;
             }
         }
 
@@ -9615,8 +9666,23 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 }
             }
             const items = (data && data.items) ? data.items : [];
+            const cleanCsvCell = (val) => {
+                let s = String(val ?? '').replace(/[\r\n]+/g, ' ').trim();
+                if (/^[=+\-@\t]/.test(s)) s = "'" + s;
+                return `"${s.replace(/"/g, '""')}"`;
+            };
             const header = 'Domain,Brand,Status,Vector,Host,IP,Registry,Abuse_Desk,Source';
-            const lines = items.map(it => `"${it.domain}","${data.brand}","${it.status}","${it.vector || ''}","${it.host || ''}","${it.ip || ''}","${it.registry || ''}","${it.abuse || ''}","${it._sourceApi || 'Test Catalog'}"`);
+            const lines = items.map(it => [
+                cleanCsvCell(it.domain),
+                cleanCsvCell(data.brand),
+                cleanCsvCell(it.status),
+                cleanCsvCell(it.vector || ''),
+                cleanCsvCell(it.host || ''),
+                cleanCsvCell(it.ip || ''),
+                cleanCsvCell(it.registry || ''),
+                cleanCsvCell(it.abuse || ''),
+                cleanCsvCell(it._sourceApi || 'Test Catalog')
+            ].join(','));
             const csvBlob = new Blob([[header, ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(csvBlob);
             const a = document.createElement('a');
@@ -10107,11 +10173,25 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             vpCountdownInterval = setInterval(tick, 1000);
         }
 
+        let vpEmailOtpChallenge = null;
+
         function clearGuestTimerAndReset() {
             if (vpCountdownInterval) clearInterval(vpCountdownInterval);
             try { localStorage.removeItem('vp_pending_verification_req'); } catch (e) {}
             vpPendingGuestDraft = null;
+            vpEmailOtpChallenge = null;
+            const otpRow = document.getElementById('vpGuestOtpRow');
+            const otpInp = document.getElementById('vpGuestOtpInput');
+            if (otpRow) otpRow.style.display = 'none';
+            if (otpInp) otpInp.value = '';
             showGatewayStage(2);
+        }
+
+        function resendGuestEmailOtp() {
+            vpEmailOtpChallenge = null;
+            const otpInp = document.getElementById('vpGuestOtpInput');
+            if (otpInp) otpInp.value = '';
+            submitGuestAccessRequest();
         }
 
         async function submitGuestAccessRequest() {
@@ -10121,6 +10201,8 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             }
             const privEl = document.getElementById('vpGuestPrivacyAccept');
             const emailEl = document.getElementById('vpGuestCorpEmail');
+            const otpRow = document.getElementById('vpGuestOtpRow');
+            const otpEl = document.getElementById('vpGuestOtpInput');
             const errEl = document.getElementById('vpGuestStage3Err');
             const btn = document.getElementById('btnSubmitGuestRequest');
 
@@ -10160,32 +10242,62 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 return;
             }
 
+            const hasActiveChallenge = Boolean(vpEmailOtpChallenge && vpEmailOtpChallenge.email === email && vpEmailOtpChallenge.token);
+            const enteredOtp = otpEl ? otpEl.value.replace(/\s+/g, '').trim() : '';
+            if (hasActiveChallenge && !/^\d{6}$/.test(enteredOtp)) {
+                if (errEl) {
+                    errEl.innerText = 'Enter the 6-digit verification code sent to your corporate inbox.';
+                    errEl.style.display = 'block';
+                }
+                if (otpEl) otpEl.focus();
+                return;
+            }
+
             if (btn) btn.disabled = true;
-            const origHtml = btn ? btn.innerHTML : '';
-            if (btn) btn.innerHTML = '<span>Checking Corporate Email MX...</span>';
+            if (btn) btn.innerHTML = hasActiveChallenge
+                ? '<span>Verifying 6-Digit Inbox Code...</span>'
+                : '<span>Sending Verification Code to Inbox...</span>';
 
             try {
+                const payload = {
+                    email,
+                    official_urls: vpPendingGuestDraft.officialUrls,
+                    full_name: vpPendingGuestDraft.fullName,
+                    role_title: vpPendingGuestDraft.role,
+                    institution: vpPendingGuestDraft.company
+                };
+                if (hasActiveChallenge) {
+                    payload.otp = enteredOtp;
+                    payload.otp_challenge_token = vpEmailOtpChallenge.token;
+                }
                 const res = await fetchWithTimeout('/api/brand-protection/verify-corporate-email', 20000, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        email,
-                        official_urls: vpPendingGuestDraft.officialUrls,
-                        full_name: vpPendingGuestDraft.fullName,
-                        role_title: vpPendingGuestDraft.role,
-                        institution: vpPendingGuestDraft.company
-                    })
+                    body: JSON.stringify(payload)
                 });
                 const json = await res.json().catch(() => ({}));
+                if (res.ok && json.otp_required && json.otp_challenge_token) {
+                    vpEmailOtpChallenge = { email, token: json.otp_challenge_token };
+                    if (otpRow) otpRow.style.display = 'block';
+                    if (otpEl) {
+                        otpEl.value = '';
+                        otpEl.focus();
+                    }
+                    if (btn) btn.innerHTML = '<span>Verify Inbox Code &amp; Start 72h Review</span><span aria-hidden="true">&rarr;</span>';
+                    showToast(`6-digit code sent to ${email}`);
+                    return;
+                }
                 if (!res.ok || !json.valid_corporate_email) {
                     throw new Error(json.message || 'Corporate email verification failed.');
                 }
 
+                vpEmailOtpChallenge = null;
                 const savedRecord = {
                     ...vpPendingGuestDraft,
                     email,
                     request_id: json.request_id,
                     email_domain: json.email_domain,
+                    otp_verified: Boolean(json.otp_verified),
                     mx_verified: Boolean(json.mx_verified),
                     domain_match_status: json.domain_match_status || 'DIFFERENT_DOMAIN_FLAG',
                     submitted_at_utc: json.submitted_at_utc,
@@ -10202,11 +10314,13 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     errEl.innerText = err.message || 'Could not validate corporate email domain right now.';
                     errEl.style.display = 'block';
                 }
-            } finally {
                 if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = origHtml || '<span>Verify Corporate Email &amp; Start 72h Review</span><span aria-hidden="true">&rarr;</span>';
+                    btn.innerHTML = hasActiveChallenge
+                        ? '<span>Verify Inbox Code &amp; Start 72h Review</span><span aria-hidden="true">&rarr;</span>'
+                        : '<span>Send 6-Digit Inbox Verification Code</span><span aria-hidden="true">&rarr;</span>';
                 }
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
 

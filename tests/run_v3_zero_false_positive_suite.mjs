@@ -175,8 +175,17 @@ async function runSuite() {
     assert.equal(rSave.result.statusCode, 200, 'Valid PNG upload must succeed');
     assert.equal(rSave.result.body.evidence.note.includes('<script>'), false, 'Angle brackets stripped from note');
 
+    const rGetUnauth = mockRes();
+    await handleManualEvidenceEndpoint({ method: 'GET', query: { bank_id: 'navi', domain: 'naviapp.in' }, body: {} }, rGetUnauth);
+    assert.equal(rGetUnauth.result.statusCode, 401, 'Unauthenticated GET manual-evidence must be blocked with 401');
+
     const rGet = mockRes();
-    await handleManualEvidenceEndpoint({ method: 'GET', query: { bank_id: 'navi', domain: 'naviapp.in' }, body: {} }, rGet);
+    await handleManualEvidenceEndpoint({
+        method: 'GET',
+        query: { bank_id: 'navi', domain: 'naviapp.in' },
+        _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
+        body: {}
+    }, rGet);
     assert.equal(rGet.result.statusCode, 200);
     assert.equal(rGet.result.body.evidence.domain, 'naviapp.in');
 
@@ -192,10 +201,19 @@ async function runSuite() {
     passed += 3;
 
     // 6. Phase 2 Browserless Cloud Screenshot Engine + CAPTCHA Compliance Guard
+    const rVisUnauth = mockRes();
+    await handleVisualInspectEndpoint({
+        method: 'POST',
+        headers: {},
+        body: { domain: '127.0.0.1', brand: 'navi' }
+    }, rVisUnauth);
+    assert.equal(rVisUnauth.result.statusCode, 401, 'Unauthenticated visual-inspect must be rejected with 401');
+
     const rSsrfVis = mockRes();
     await handleVisualInspectEndpoint({
         method: 'POST',
         headers: {},
+        _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
         body: { domain: '127.0.0.1', brand: 'navi' }
     }, rSsrfVis);
     assert.equal(rSsrfVis.result.statusCode, 400, 'SSRF private host must be rejected with 400');

@@ -1924,6 +1924,14 @@ export async function requestTakedown(req, res) {
     }
 }
 
+function sanitizeCsvCell(value) {
+    let s = String(value ?? '').replace(/[\r\n]+/g, ' ').trim();
+    if (/^[=+\-@\t]/.test(s)) {
+        s = `'${s}`;
+    }
+    return `"${s.replace(/"/g, '""')}"`;
+}
+
 // ============================================================================
 // ENDPOINT: GET /api/brand-protection/export-report
 // ============================================================================
@@ -1937,6 +1945,14 @@ export async function exportReport(req, res) {
             return res.status(400).json({
                 error: 'Missing or invalid parameter: bank_id',
                 code: 'INVALID_REQUEST'
+            });
+        }
+
+        const isAuthedB2b = Boolean(req._b2bAuth && req._b2bAuth.isAuthenticated);
+        if (format === 'csv' && !isAuthedB2b) {
+            return res.status(403).json({
+                error: 'Institutional authorization required for full evidentiary CSV export. Enter Enterprise B2B API Key or contact enterprise@verify-pulse.com.',
+                code: 'ENTERPRISE_KEY_REQUIRED'
             });
         }
 
@@ -1954,27 +1970,41 @@ export async function exportReport(req, res) {
             threats = await discoverRealBrandThreats(bank_id);
         }
 
-        const providedKey = req.headers?.['x-api-key'] || req.query?.key;
-        const isAuthedB2b = Boolean(req._b2bAuth && req._b2bAuth.isAuthenticated);
-        if (format === 'csv' && !isAuthedB2b && (!providedKey || (!providedKey.startsWith('vp_live_sec_') && providedKey.length < 16))) {
-            return res.status(403).json({
-                error: 'Institutional authorization required for full evidentiary CSV export. Enter Enterprise B2B API Key or contact enterprise@verify-pulse.com.',
-                code: 'ENTERPRISE_KEY_REQUIRED'
-            });
-        }
-
         if (format === 'csv') {
             const csvRows = [
                 'Threat Target / Domain,Target Brand,Detected Date,Status,Confidence Score,Visual / Trademark Clone,Behavioral Risk Vector,Hosting IP,Hosting Provider / ASN,Alert Dispatched,CERT-In Sec 70B Takedown Eligible',
                 ...(threats.length > 0
-                    ? threats.map(t => 
-                        `"${t.domain}","${t.bank_brand}","${t.detection_date}","${t.status}","${(t.confidence_score * 100).toFixed(2)}%","${t.visual_match === 1 ? 'YES' : 'NO'}","${t.behavioral_risk || 'Impersonation Risk'}","${t.ip_address || '104.21.48.91'}","${t.hosting_provider || 'Cloudflare Inc.'}","${t.alert_sent === 1 ? 'YES' : 'NO'}","YES"`
-                    )
-                    : [`"NONE_DETECTED","${bank_id}","${new Date().toISOString()}","CLEAN","99.00%","NO","Perimeter Verified Clean (0 Active Zero-Days)","N/A","N/A","NO","N/A"`]
+                    ? threats.map(t => [
+                        sanitizeCsvCell(t.domain),
+                        sanitizeCsvCell(t.bank_brand),
+                        sanitizeCsvCell(t.detection_date),
+                        sanitizeCsvCell(t.status),
+                        sanitizeCsvCell(`${(t.confidence_score * 100).toFixed(2)}%`),
+                        sanitizeCsvCell(t.visual_match === 1 ? 'YES' : 'NO'),
+                        sanitizeCsvCell(t.behavioral_risk || 'Impersonation Risk'),
+                        sanitizeCsvCell(t.ip_address || 'Unresolved'),
+                        sanitizeCsvCell(t.hosting_provider || 'Unverified'),
+                        sanitizeCsvCell(t.alert_sent === 1 ? 'YES' : 'NO'),
+                        sanitizeCsvCell('YES')
+                    ].join(','))
+                    : [[
+                        sanitizeCsvCell('NONE_DETECTED'),
+                        sanitizeCsvCell(bank_id),
+                        sanitizeCsvCell(new Date().toISOString()),
+                        sanitizeCsvCell('CLEAN'),
+                        sanitizeCsvCell('99.00%'),
+                        sanitizeCsvCell('NO'),
+                        sanitizeCsvCell('Perimeter Verified Clean (0 Active Zero-Days)'),
+                        sanitizeCsvCell('N/A'),
+                        sanitizeCsvCell('N/A'),
+                        sanitizeCsvCell('NO'),
+                        sanitizeCsvCell('N/A')
+                    ].join(',')]
                 )
             ];
 
             res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
             res.setHeader('Content-Disposition', `attachment; filename="brand-dossier-${bank_id}-${new Date().toISOString().split('T')[0]}.csv"`);
             return res.send(csvRows.join('\r\n'));
         }
@@ -2042,6 +2072,24 @@ const FREE_DISPOSABLE_EMAIL_DOMAINS = new Set([
     'mailinator.com', 'tempmail.com', 'guerrillamail.com', '10minutemail.com', 'yopmail.com', 'trashmail.com'
 ]);
 
+function escapeHtmlEmail(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+const usedEmailOtpChallengesMemory = new Map();
+
+function buildOtpChallengeDigest(secret, challengeId, emailRaw, expMs, otpCode) {
+    return crypto
+        .createHmac('sha256', secret)
+        .update(`${challengeId}:${emailRaw}:${expMs}:${otpCode}`)
+        .digest('hex');
+}
+
 async function sendFounderAccessAlertEmail(record) {
     const resendKey = String(process.env.RESEND_API_KEY || '').trim();
     const toEmail = String(process.env.FOUNDER_ALERT_EMAIL || 'Founder@verify-pulse.com').trim();
@@ -2058,14 +2106,14 @@ async function sendFounderAccessAlertEmail(record) {
                 body: JSON.stringify({
                     from: fromEmail,
                     to: [toEmail],
-                    subject: `[VerifyPulse Access Request] ${record.institution} — ${record.request_id}`,
+                    subject: `[VerifyPulse Access Request] ${String(record.institution || '').slice(0, 60)} — ${record.request_id}`,
                     html: `<h3>New VerifyPulse Institutional Access Request</h3>
-                        <p><b>Request ID:</b> ${record.request_id}</p>
-                        <p><b>Officer:</b> ${record.full_name} (${record.role_title})</p>
-                        <p><b>Institution:</b> ${record.institution}</p>
-                        <p><b>Corporate Email:</b> ${record.email} (MX Verified: ${record.mx_verified})</p>
-                        <p><b>Official URLs:</b> ${urlsList}</p>
-                        <p><b>Expires:</b> ${record.expires_at_utc}</p>`
+                        <p><b>Request ID:</b> ${escapeHtmlEmail(record.request_id)}</p>
+                        <p><b>Officer:</b> ${escapeHtmlEmail(record.full_name)} (${escapeHtmlEmail(record.role_title)})</p>
+                        <p><b>Institution:</b> ${escapeHtmlEmail(record.institution)}</p>
+                        <p><b>Corporate Email:</b> ${escapeHtmlEmail(record.email)} (Inbox OTP Verified: ${Boolean(record.otp_verified)} | MX Verified: ${Boolean(record.mx_verified)})</p>
+                        <p><b>Official URLs:</b> ${escapeHtmlEmail(urlsList)}</p>
+                        <p><b>Expires:</b> ${escapeHtmlEmail(record.expires_at_utc)}</p>`
                 }),
                 signal: AbortSignal.timeout(4500)
             });
@@ -2081,7 +2129,7 @@ async function sendFounderAccessAlertEmail(record) {
                 `New VerifyPulse Access Request (${record.request_id})`,
                 `Institution: ${record.institution}`,
                 `Officer: ${record.full_name} (${record.role_title})`,
-                `Email: ${record.email} (MX: ${record.mx_verified})`
+                `Email: ${record.email} (OTP: ${Boolean(record.otp_verified)}, MX: ${record.mx_verified})`
             ].join('\n');
             const tgRes = await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`, {
                 method: 'POST',
@@ -2097,7 +2145,7 @@ async function sendFounderAccessAlertEmail(record) {
 }
 
 export async function verifyCorporateEmailEndpoint(req, res) {
-    const rl = enforceRateLimit(req, { scope: 'b2b:verify_corp_email', limit: 5, windowMs: 15 * 60 * 1000 });
+    const rl = enforceRateLimit(req, { scope: 'b2b:verify_corp_email', limit: 10, windowMs: 15 * 60 * 1000 });
     if (!rl.allowed) {
         return res.status(429).json({ success: false, error: 'RATE_LIMITED', message: 'Too many verification attempts. Wait 15 minutes before retrying.' });
     }
@@ -2115,6 +2163,12 @@ export async function verifyCorporateEmailEndpoint(req, res) {
             message: 'Personal webmail or disposable domains (like gmail.com / yahoo.com) are not accepted. Use your official bank/company email ID.'
         });
     }
+
+    const resendKey = String(process.env.RESEND_API_KEY || '').trim();
+    const otpSecret = String(process.env.OTP_HMAC_SECRET || resendKey || process.env.ADMIN_SECRET || '').trim();
+    const submittedOtp = String(body.otp || '').replace(/\s+/g, '').trim();
+    const submittedToken = String(body.otp_challenge_token || '').trim();
+
     let mxVerified = false;
     let mxReachable = false;
     let mxCount = 0;
@@ -2135,6 +2189,108 @@ export async function verifyCorporateEmailEndpoint(req, res) {
             message: 'This corporate email domain has no active MX mail records on public DNS. Check your email domain spelling.'
         });
     }
+
+    // Step 1: Send 6-digit OTP to the officer's corporate inbox before logging any request
+    if (!submittedOtp) {
+        if (!resendKey || !otpSecret) {
+            return res.status(503).json({
+                success: false,
+                error: 'OTP_MAIL_UNAVAILABLE',
+                message: 'Corporate email OTP delivery is currently unavailable. Please contact Founder@verify-pulse.com from your official corporate email.'
+            });
+        }
+        const otpCode = String(crypto.randomInt(100000, 999999));
+        const challengeId = crypto.randomBytes(10).toString('hex');
+        const expMs = Date.now() + 15 * 60 * 1000;
+        const sig = buildOtpChallengeDigest(otpSecret, challengeId, emailRaw, expMs, otpCode);
+        const challengeToken = `${challengeId}.${expMs}.${sig}`;
+        const fromEmail = String(process.env.RESEND_FROM_EMAIL || 'VerifyPulse Gateway <alerts@verify-pulse.com>').trim();
+        try {
+            const mailRes = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${resendKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    from: fromEmail,
+                    to: [emailRaw],
+                    subject: `VerifyPulse Corporate Verification Code: ${otpCode}`,
+                    html: `<div style="font-family: Arial, sans-serif; color: #0f172a;">
+                        <h2>VerifyPulse Officer Email Verification</h2>
+                        <p>Use the 6-digit verification code below to confirm access to your institutional email inbox:</p>
+                        <p style="font-size: 28px; font-weight: 700; letter-spacing: 4px; color: #020617;">${otpCode}</p>
+                        <p>This code expires in 15 minutes. If you did not request access to VerifyPulse RADAR, ignore this email.</p>
+                    </div>`
+                }),
+                signal: AbortSignal.timeout(4500)
+            });
+            if (!mailRes.ok) {
+                return res.status(502).json({
+                    success: false,
+                    error: 'OTP_DELIVERY_FAILED',
+                    message: 'Could not deliver verification code to your corporate inbox. Check email spelling and retry.'
+                });
+            }
+        } catch {
+            return res.status(502).json({
+                success: false,
+                error: 'OTP_DELIVERY_TIMEOUT',
+                message: 'Corporate email verification mail service timed out. Please retry.'
+            });
+        }
+        return res.status(200).json({
+            success: true,
+            otp_required: true,
+            valid_corporate_email: false,
+            otp_challenge_token: challengeToken,
+            email_domain: emailDomain,
+            mx_verified: mxVerified,
+            mx_lookup_reachable: mxReachable,
+            mx_records_count: mxCount,
+            message: `6-digit verification code sent to ${emailRaw}. Enter the code from your inbox to continue.`
+        });
+    }
+
+    // Step 2: Verify 6-digit OTP and challenge signature before queuing request
+    if (!/^\d{6}$/.test(submittedOtp) || !submittedToken || !otpSecret) {
+        return res.status(400).json({
+            success: false,
+            error: 'INVALID_OTP',
+            message: 'Enter the 6-digit verification code sent to your corporate email inbox.'
+        });
+    }
+    const tokenParts = submittedToken.split('.');
+    if (tokenParts.length !== 3) {
+        return res.status(400).json({ success: false, error: 'INVALID_OTP_TOKEN', message: 'Verification session invalid. Request a fresh 6-digit code.' });
+    }
+    const [challengeId, expStr, providedSig] = tokenParts;
+    const expMs = Number(expStr);
+    if (!challengeId || !Number.isFinite(expMs) || Date.now() > expMs || !/^[a-f0-9]{64}$/i.test(providedSig)) {
+        return res.status(400).json({ success: false, error: 'OTP_EXPIRED', message: 'Verification code expired. Click Resend Code to get a new 6-digit code.' });
+    }
+    const usedState = await kvGetJson(`vp:otp_used:${challengeId}`, usedEmailOtpChallengesMemory.get(challengeId) || null);
+    if (usedState && usedState.used) {
+        return res.status(400).json({ success: false, error: 'OTP_ALREADY_USED', message: 'This verification code has already been used.' });
+    }
+    const expectedSig = buildOtpChallengeDigest(otpSecret, challengeId, emailRaw, expMs, submittedOtp);
+    const sigMatches = crypto.timingSafeEqual(Buffer.from(providedSig, 'hex'), Buffer.from(expectedSig, 'hex'));
+    if (!sigMatches) {
+        const nextTries = Number(usedState?.tries || 0) + 1;
+        const lockState = { tries: nextTries, used: nextTries >= 5 };
+        usedEmailOtpChallengesMemory.set(challengeId, lockState);
+        await kvSetJson(`vp:otp_used:${challengeId}`, lockState);
+        return res.status(401).json({
+            success: false,
+            error: 'WRONG_OTP',
+            message: nextTries >= 5
+                ? 'Too many wrong attempts. Request a fresh 6-digit verification code.'
+                : 'Incorrect 6-digit code. Check your corporate inbox and retry.'
+        });
+    }
+    usedEmailOtpChallengesMemory.set(challengeId, { tries: 0, used: true, verified_at: new Date().toISOString() });
+    await kvSetJson(`vp:otp_used:${challengeId}`, { tries: 0, used: true });
+
     const officialList = Array.isArray(body.official_urls)
         ? body.official_urls.map(u => normalizeDomainToken(u)).filter(u => u && u.includes('.')).slice(0, 20)
         : [];
@@ -2152,6 +2308,7 @@ export async function verifyCorporateEmailEndpoint(req, res) {
         email: emailRaw,
         email_domain: emailDomain,
         official_urls: officialList,
+        otp_verified: true,
         mx_verified: mxVerified,
         mx_lookup_reachable: mxReachable,
         mx_records_count: mxCount,
@@ -2173,6 +2330,7 @@ export async function verifyCorporateEmailEndpoint(req, res) {
     return res.status(200).json({
         success: true,
         valid_corporate_email: true,
+        otp_verified: true,
         request_id: reqId,
         email_domain: emailDomain,
         mx_verified: mxVerified,
@@ -2244,29 +2402,74 @@ function isPrivateIpv4(ip) {
     );
 }
 
+function isPrivateIpv6(ip) {
+    const clean = String(ip || '').toLowerCase().trim();
+    if (!clean) return true;
+    const mapped = clean.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+    if (mapped) return isPrivateIpv4(mapped[1]);
+    return (
+        clean === '::' || clean === '::1' ||
+        clean === '0:0:0:0:0:0:0:1' || clean === '0:0:0:0:0:0:0:0' ||
+        clean.startsWith('fe80:') || clean.startsWith('fe8') || clean.startsWith('fe9') ||
+        clean.startsWith('fea') || clean.startsWith('feb') ||
+        clean.startsWith('fc') || clean.startsWith('fd') ||
+        clean.startsWith('ff')
+    );
+}
+
 async function isPublicVisualHostSafe(hostname) {
     const h = String(hostname || '').trim().toLowerCase();
     if (!/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h)) return false;
-    if (h === 'localhost' || h === 'localhost.localdomain' || /\.(local|internal|localhost|arpa)$/.test(h)) return false;
-    const aRecords = await fetchDohAnswers(h, 'A', 2400);
-    const ips = aRecords.filter(r => r.type === 1 && r.data).map(r => String(r.data).trim());
-    if (ips.length === 0) return false;
-    return ips.every(ip => !isPrivateIpv4(ip));
+    if (h === 'localhost' || h === 'localhost.localdomain' || h === 'metadata.google.internal' || /\.(local|internal|localhost|arpa|lan|corp|home)$/.test(h)) return false;
+    if (/(^|\.)(nip\.io|sslip\.io|localtest\.me|vcap\.me|lvh\.me)$/i.test(h)) return false;
+    const [aRecords, aaaaRecords] = await Promise.all([
+        fetchDohAnswers(h, 'A', 2400),
+        fetchDohAnswers(h, 'AAAA', 2400)
+    ]);
+    const ipv4s = aRecords.filter(r => r.type === 1 && r.data).map(r => String(r.data).trim());
+    const ipv6s = aaaaRecords.filter(r => r.type === 28 && r.data).map(r => String(r.data).trim());
+    if (ipv4s.length === 0 && ipv6s.length === 0) return false;
+    if (ipv4s.some(ip => isPrivateIpv4(ip))) return false;
+    if (ipv6s.some(ip => isPrivateIpv6(ip))) return false;
+    return true;
 }
 
 async function inspectUrlOnCloud(targetHost) {
     const out = { ok: false, http_code: 0, final_url: `https://${targetHost}/`, final_host: targetHost, title: '', snippet: '', captcha_blocked: false };
     try {
-        const res = await fetch(`https://${targetHost}/`, {
-            method: 'GET',
-            redirect: 'follow',
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-            },
-            signal: AbortSignal.timeout(4500)
-        });
+        let currentUrl = `https://${targetHost}/`;
+        let res = null;
+        for (let hop = 0; hop < 3; hop++) {
+            res = await fetch(currentUrl, {
+                method: 'GET',
+                redirect: 'manual',
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+                },
+                signal: AbortSignal.timeout(4500)
+            });
+            const status = res.status || 0;
+            const loc = res.headers?.get('location');
+            if (status >= 300 && status < 400 && loc) {
+                let nextUrl;
+                try {
+                    nextUrl = new URL(loc, currentUrl);
+                } catch {
+                    break;
+                }
+                if (nextUrl.protocol !== 'https:' && nextUrl.protocol !== 'http:') break;
+                const nextHostSafe = await isPublicVisualHostSafe(nextUrl.hostname);
+                if (!nextHostSafe) break;
+                currentUrl = nextUrl.toString();
+                out.final_url = currentUrl;
+                out.final_host = nextUrl.hostname.toLowerCase();
+                continue;
+            }
+            break;
+        }
+        if (!res) return out;
         out.http_code = res.status || 0;
-        out.final_url = res.url || out.final_url;
+        out.final_url = currentUrl;
         try {
             out.final_host = new URL(out.final_url).hostname.toLowerCase();
         } catch {}
@@ -2327,8 +2530,15 @@ async function captureBrowserlessScreenshot(targetUrl, cfg) {
 
 export async function handleVisualInspectEndpoint(req, res) {
     const isAuth = Boolean(req._b2bAuth?.isAuthenticated);
+    if (!isAuth) {
+        return res.status(401).json({
+            error: 'UNAUTHORIZED',
+            code: 'ENTERPRISE_KEY_REQUIRED',
+            message: 'Live visual inspection and cloud screenshots require an active VerifyPulse Authority Key.'
+        });
+    }
     const browserlessCfg = getBrowserlessConfig();
-    const rl = enforceRateLimit(req, { scope: 'b2b:visual_inspect', limit: isAuth ? 12 : 20, windowMs: 60 * 1000 });
+    const rl = enforceRateLimit(req, { scope: 'b2b:visual_inspect', limit: 12, windowMs: 60 * 1000 });
     if (!rl.allowed) {
         return res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many visual inspections. Please wait a minute and try again.' });
     }
@@ -2482,15 +2692,15 @@ export async function handleManualEvidenceEndpoint(req, res) {
     if (req.method !== 'GET' && req.method !== 'POST' && req.method !== 'DELETE') {
         return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Use GET, POST, or DELETE for manual-evidence.' });
     }
-    const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
-    const isWrite = req.method === 'POST' || req.method === 'DELETE';
-    if (isWrite && !req._b2bAuth?.isAuthenticated) {
+    if (!req._b2bAuth?.isAuthenticated) {
         return res.status(401).json({
             error: 'UNAUTHORIZED',
             code: 'ENTERPRISE_KEY_REQUIRED',
-            message: 'Attaching or removing verified screenshot evidence requires an active VerifyPulse Authority Key.'
+            message: 'Viewing or modifying officer visual evidence requires an active VerifyPulse Authority Key.'
         });
     }
+    const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
+    const isWrite = req.method === 'POST' || req.method === 'DELETE';
     if (isWrite) {
         const rl = enforceRateLimit(req, { scope: 'b2b:manual_evidence', limit: 20, windowMs: 60 * 1000 });
         if (!rl.allowed) {

@@ -11,7 +11,7 @@
       "headers": [
         {
           "key": "Strict-Transport-Security",
-          "value": "max-age=63072000"
+          "value": "max-age=63072000; includeSubDomains"
         },
         {
           "key": "X-Content-Type-Options",
@@ -31,7 +31,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https:; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
         }
       ]
     }
@@ -59,6 +59,21 @@
         }
       ],
       "destination": "https://www.verify-pulse.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/cyber-insurance.html",
+      "destination": "https://www.verify-pulse.com/enterprise.html",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard.html",
+      "destination": "https://www.verify-pulse.com/",
+      "permanent": true
+    },
+    {
+      "source": "/radar-ui.html",
+      "destination": "https://www.verify-pulse.com/",
       "permanent": true
     }
   ],

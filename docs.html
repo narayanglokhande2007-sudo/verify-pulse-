@@ -33,6 +33,7 @@
       </a>
       <nav class="vp-nav-links" aria-label="Primary navigation">
         <a href="enterprise.html">Enterprise</a>
+        <a href="brand-protection.html">Brand RADAR</a>
         <a href="pilot.html">Pilot</a>
         <a href="docs.html" aria-current="page">API Docs</a>
         <a href="trust.html">Trust Center</a>
@@ -47,7 +48,7 @@
     <div class="vp-shell">
       <span class="vp-eyebrow">Authenticated B2B Endpoint Reference</span>
       <h1>VerifyPulse B2B URL-Scan &amp; RADAR APIs</h1>
-      <p>Technical documentation for integrating scoped B2B URL checks (`/api/v1/scan`) and tenant-isolated Brand Protection RADAR telemetry into your internal SOC or fraud review tools.</p>
+      <p>Technical documentation for integrating scoped B2B URL checks (<code>/api/v1/scan</code>) and tenant-isolated Brand Protection RADAR telemetry into your internal SOC or fraud review tools.</p>
     </div>
   </section>
 
@@ -56,7 +57,7 @@
       <article>
         <section class="vp-section" id="overview">
           <h2>Overview</h2>
-          <p class="vp-subcopy">The B2B URL-scan route accepts an HTTP(S) URL, runs VerifyPulse forensic and reputation verification, and returns structured decision-support JSON paired with a unique `correlation_id`.</p>
+          <p class="vp-subcopy">The B2B URL-scan route accepts an HTTP(S) URL, runs VerifyPulse forensic and reputation verification, and returns structured decision-support JSON paired with a unique <code>correlation_id</code>.</p>
           <div class="vp-note warning">
             <strong>Key Security Practice:</strong> Keep all B2B API keys on your server environment only — never embed private API keys in browser scripts, mobile clients, or public repositories.
           </div>
@@ -86,7 +87,7 @@
             <table class="vp-table">
               <thead><tr><th>JSON Field</th><th>Required</th><th>Description</th></tr></thead>
               <tbody>
-                <tr><td><code>url</code></td><td>Yes</td><td>Credential-free HTTP(S) URL (`&lt;= 2,048` characters) to evaluate.</td></tr>
+                <tr><td><code>url</code></td><td>Yes</td><td>Credential-free HTTP(S) URL (<code>&lt;= 2,048</code> characters) to evaluate.</td></tr>
               </tbody>
             </table>
           </div>
@@ -99,8 +100,8 @@
               <thead><tr><th>Field</th><th>Description</th></tr></thead>
               <tbody>
                 <tr><td><code>correlation_id</code></td><td>Unique request identifier linking client logs and VerifyPulse operational events.</td></tr>
-                <tr><td><code>status</code></td><td>Structured engine outcome (`SAFE`, `SUSPICIOUS`, `DANGEROUS`, or `NEEDS_VERIFICATION`).</td></tr>
-                <tr><td><code>threat_level</code></td><td>Risk summary tier (`LOW`, `MEDIUM`, or `HIGH`).</td></tr>
+                <tr><td><code>status</code></td><td>Structured engine outcome (<code>SAFE</code>, <code>SUSPICIOUS</code>, <code>DANGEROUS</code>, or <code>NEEDS_VERIFICATION</code>).</td></tr>
+                <tr><td><code>threat_level</code></td><td>Risk summary tier (<code>LOW</code>, <code>MEDIUM</code>, or <code>HIGH</code>).</td></tr>
                 <tr><td><code>scam_type</code></td><td>Detected category label when matched.</td></tr>
                 <tr><td><code>confidence</code></td><td>Evidence-weighted signal score for triage prioritization.</td></tr>
                 <tr><td><code>message</code> / <code>action_steps</code></td><td>Human-readable rationale and recommended analyst actions.</td></tr>
@@ -128,7 +129,7 @@
 
         <section class="vp-section" id="radar-routes">
           <h2>Brand Protection RADAR Routes</h2>
-          <p class="vp-subcopy">Authenticated institutional consoles use `/api/brand-protection/dashboard`, `/api/brand-protection/whitelist`, `/api/brand-protection/request-takedown`, `/api/brand-protection/export-report`, `/api/brand-protection/visual-inspect`, and `/api/brand-protection/manual-evidence` with single-tenant key isolation.</p>
+          <p class="vp-subcopy">Authenticated institutional consoles use <code>/api/brand-protection/dashboard</code>, <code>/api/brand-protection/whitelist</code>, <code>/api/brand-protection/request-takedown</code>, <code>/api/brand-protection/export-report</code>, <code>/api/brand-protection/visual-inspect</code>, and <code>/api/brand-protection/manual-evidence</code> with single-tenant key isolation.</p>
         </section>
 
         <section class="vp-section">
@@ -165,6 +166,7 @@
       <nav aria-label="Footer navigation">
         <a href="/">RADAR Console</a>
         <a href="enterprise.html">Enterprise</a>
+        <a href="brand-protection.html">Brand RADAR</a>
         <a href="pilot.html">Pilot</a>
         <a href="docs.html">API Docs</a>
         <a href="trust.html">Trust Center</a>

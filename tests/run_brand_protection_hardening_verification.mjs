@@ -126,21 +126,46 @@ async function runTests() {
   assert.equal(typoRes.body.data.did_you_mean?.slug, 'kreditbee');
   console.log('   ✓ Public Preview dashboard returns rich threat signals, resolved_brand, and did_you_mean suggestions without 401 UNAUTHORIZED.');
 
-  // TEST 4: Export Report (CSV & JSON)
+  // TEST 4: Export Report (Unauthenticated CSV blocked, Authenticated CSV succeeds safely)
   console.log('4. Testing Export Report Functionality...');
+  const unauthedCsvRes = mockResponse();
+  await brandProtectionHandler({
+    method: 'GET',
+    url: '/api/brand-protection/export-report?bank_id=kreditbee&format=csv&key=fake1234567890123456',
+    query: { bank_id: 'kreditbee', format: 'csv', key: 'fake1234567890123456', action: 'export-report' },
+    headers: { 'x-forwarded-for': '203.0.113.11' }
+  }, unauthedCsvRes);
+  assert.equal(unauthedCsvRes.statusCode, 403, 'CSV export with fake query key MUST be rejected with 403');
+
+  const csvKey = 'secret-test-csv-key-01';
+  process.env.VERIFYPULSE_B2B_KEY_REGISTRY = JSON.stringify([
+    {
+      keyId: 'csv-test-01',
+      tenantId: 'kreditbee',
+      tier: 2,
+      sha256: hash(csvKey),
+      scopes: ['b2b:scan', 'reports:read'],
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      status: 'active'
+    }
+  ]);
   const csvRes = mockResponse();
   await brandProtectionHandler({
     method: 'GET',
     url: '/api/brand-protection/export-report?bank_id=kreditbee&format=csv',
     query: { bank_id: 'kreditbee', format: 'csv', action: 'export-report' },
-    headers: { 'x-forwarded-for': '203.0.113.11' }
+    headers: {
+      'x-api-key': csvKey,
+      'x-verifypulse-key-id': 'csv-test-01',
+      'x-forwarded-for': '203.0.113.11'
+    }
   }, csvRes);
 
   assert.equal(csvRes.statusCode, 200);
   assert.equal(csvRes.headers['Content-Type'], 'text/csv; charset=utf-8');
   assert.ok(csvRes.body.includes('Threat Target / Domain'));
   assert.ok(csvRes.body.includes('kreditbee'));
-  console.log('   ✓ Export report generates complete forensic CSV dossier without errors.');
+  console.log('   ✓ Export report enforces authentication and generates safe CSV dossier without query-key bypass.');
 
   // TEST 5: State-Changing POST Actions STRICTLY REQUIRE Authentication
   console.log('5. Testing Security Enforcement on State-Changing Takedowns...');

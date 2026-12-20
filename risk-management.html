@@ -25,6 +25,7 @@
       </a>
       <nav class="vp-nav-links" aria-label="Primary navigation">
         <a href="enterprise.html">Enterprise</a>
+        <a href="brand-protection.html">Brand RADAR</a>
         <a href="pilot.html">Pilot</a>
         <a href="docs.html">API Docs</a>
         <a href="trust.html">Trust Center</a>
@@ -55,7 +56,7 @@
         <article class="vp-card">
           <div class="vp-icon">01</div>
           <h3>Deterministic &amp; Forensic Signals</h3>
-          <p>Evaluates lookalike word boundaries, homoglyph substitution, HTTP 3xx redirects, broker-parking quarantine, active unauthorized MX/SPF mail setups, and Mobile UA cloaking / `.apk` headers.</p>
+          <p>Evaluates lookalike word boundaries, homoglyph substitution, HTTP 3xx redirects, broker-parking quarantine, active unauthorized MX/SPF mail setups, and Mobile UA cloaking / <code>.apk</code> headers.</p>
         </article>
         <article class="vp-card">
           <div class="vp-icon">02</div>
@@ -79,11 +80,11 @@
         </article>
         <article class="vp-card">
           <h3>No evidence is not treated as SAFE</h3>
-          <p>If upstream channels time out and no local verification match exists, VerifyPulse surfaces explicit `PARTIAL_WARNING` or verification-needed states instead of misleading reassurance.</p>
+          <p>If upstream channels time out and no local verification match exists, VerifyPulse surfaces explicit <code>PARTIAL_WARNING</code> or verification-needed states instead of misleading reassurance.</p>
         </article>
       </div>
       <div class="vp-note warning">
-        <strong>Operational Principle:</strong> Missing telemetry never converts into a false clean score — officers always see exact channel completion metrics (`local_feed`, `google_doh`, `paas_hosting`, `ssl_ct_logs`).
+        <strong>Operational Principle:</strong> Missing telemetry never converts into a false clean score — officers always see exact channel completion metrics (<code>local_feed</code>, <code>google_doh</code>, <code>paas_hosting</code>, <code>ssl_ct_logs</code>).
       </div>
     </section>
 
@@ -95,10 +96,10 @@
             <tr><th>Classification</th><th>Verification Basis</th><th>Analyst Next Step</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>CONFIRMED (`&gt;= 90%`)</strong></td><td>Hard live proof (brand lure form, verified `.apk` endpoint, mobile cloaking, or active `MX + permissive SPF`).</td><td>Inspect screenshot/DNS dossier, escalate via RFC 2142 / Sec 66D notice draft.</td></tr>
-            <tr><td><strong>REVIEW</strong></td><td>Unrelated redirect, broker-parked nameserver, Null-MX `0 .`, HTTP 404, or anti-bot wall requiring context.</td><td>Monitor via State-Change Watchdog or capture analyst sandbox review.</td></tr>
+            <tr><td><strong>CONFIRMED (<code>&gt;= 90%</code>)</strong></td><td>Hard live proof (brand lure form, verified <code>.apk</code> endpoint, mobile cloaking, or active <code>MX + permissive SPF</code>).</td><td>Inspect screenshot/DNS dossier, escalate via RFC 2142 / Sec 66D notice draft.</td></tr>
+            <tr><td><strong>REVIEW</strong></td><td>Unrelated redirect, broker-parked nameserver, Null-MX <code>0 .</code>, HTTP 404, or anti-bot wall requiring context.</td><td>Monitor via State-Change Watchdog or capture analyst sandbox review.</td></tr>
             <tr><td><strong>OFFICIAL_INFRA</strong></td><td>Matches institution whitelist or official reference A IP + Nameserver infrastructure.</td><td>Excluded cleanly from threat alerts to prevent false positives.</td></tr>
-            <tr><td><strong>Needs Verification</strong></td><td>Partial scan timeout with insufficient live evidence.</td><td>Retry upstream channel (`Retry SSL Logs`) before final triage.</td></tr>
+            <tr><td><strong>Needs Verification</strong></td><td>Partial scan timeout with insufficient live evidence.</td><td>Retry upstream channel (<code>Retry SSL Logs</code>) before final triage.</td></tr>
           </tbody>
         </table>
       </div>
@@ -120,7 +121,7 @@
 
     <section class="vp-section">
       <h2>Continuous improvement &amp; reporting</h2>
-      <p class="vp-subcopy">Automated quality suites (`18/18` v3 Zero-False-Positive Firewall checks and `13/13` takedown security checks) validate every change before deployment. Report calibration feedback at <a href="mailto:Founder@verify-pulse.com?subject=VerifyPulse%20Risk%20Management%20Enquiry">Founder@verify-pulse.com</a>.</p>
+      <p class="vp-subcopy">Automated quality suites (<code>18/18</code> v3 Zero-False-Positive Firewall checks and <code>13/13</code> takedown security checks) validate every change before deployment. Report calibration feedback at <a href="mailto:Founder@verify-pulse.com?subject=VerifyPulse%20Risk%20Management%20Enquiry">Founder@verify-pulse.com</a>.</p>
     </section>
   </main>
 
@@ -130,6 +131,7 @@
       <nav aria-label="Footer navigation">
         <a href="/">RADAR Console</a>
         <a href="enterprise.html">Enterprise</a>
+        <a href="brand-protection.html">Brand RADAR</a>
         <a href="pilot.html">Pilot</a>
         <a href="docs.html">API Docs</a>
         <a href="trust.html">Trust Center</a>
