@@ -4428,6 +4428,163 @@
             line-height: 1;
             cursor: pointer;
         }
+
+        .vp-guest-2col-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        /* ------------------------------------------------------------------ */
+        /* TOUCH / COARSE POINTER GUARD (DISABLE MOUSE GLOW & CURSOR ON PHONE) */
+        /* ------------------------------------------------------------------ */
+        @media (hover: none), (pointer: coarse) {
+            .cursor-glow-aura,
+            .magnetic-cursor-dot,
+            .magnetic-cursor-ring,
+            .card-glare-sheen {
+                display: none !important;
+                opacity: 0 !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+            }
+            .tilt-card:hover,
+            .workbench-left-panel:hover,
+            .threat-select-pill:hover,
+            .magnetic-btn:hover,
+            .brand-chip:hover {
+                transform: none !important;
+            }
+        }
+
+        /* ------------------------------------------------------------------ */
+        /* MOBILE & TABLET RESPONSIVE LAYOUT HARDENING (<= 960px / <= 640px)  */
+        /* ------------------------------------------------------------------ */
+        @media (max-width: 1024px) {
+            .metric-cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .row-bottom-grid {
+                grid-template-columns: 1fr;
+            }
+            .app-top-header {
+                flex-wrap: wrap;
+                padding: 12px 16px;
+                gap: 10px;
+            }
+            .header-section-divider {
+                display: none;
+            }
+            .view-switcher-pill {
+                order: 3;
+                width: 100%;
+                overflow-x: auto;
+                padding-top: 6px;
+                border-top: 1px solid rgba(15, 23, 42, 0.06);
+            }
+            .quick-brand-chips {
+                max-width: 100%;
+                overflow-x: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .vp-front-topbar {
+                background: rgba(248, 250, 252, 0.94);
+            }
+            .vp-front-topbar-inner {
+                padding: 10px 16px;
+                gap: 10px;
+            }
+            .vp-front-brand-btn span {
+                font-size: 18px !important;
+            }
+            .vp-front-topbar-cta {
+                padding: 8px 13px !important;
+                font-size: 12.5px !important;
+            }
+            .vp-front-nav {
+                order: 3;
+                flex: 1 0 100%;
+                gap: 18px;
+                padding-top: 8px;
+                border-top: 1px solid rgba(15, 23, 42, 0.08);
+                justify-content: flex-start;
+                overflow-x: auto;
+            }
+            .vp-front-hero {
+                padding: 26px 0 32px 0;
+                gap: 24px;
+            }
+            .vp-front-container {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+            .vp-front-section {
+                padding: 44px 0;
+            }
+            .dashboard-canvas-container {
+                padding: 14px 12px !important;
+            }
+            .search-bfsi-box {
+                width: 100% !important;
+                max-width: 100%;
+            }
+            .brand-meta-crumb {
+                display: none;
+            }
+            .verifypulse-text-logo {
+                padding: 7px 14px;
+                font-size: 18px;
+            }
+            .workbench-left-panel,
+            .stacked-cards-panel,
+            .tilt-card {
+                padding: 16px 14px !important;
+            }
+            .officer-stats-row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 4px;
+                padding: 8px 6px;
+            }
+            .stat-box-val {
+                font-size: 13.5px;
+            }
+            .stat-box-lbl {
+                font-size: 10.5px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .vp-gateway-stage {
+                padding: 14px 12px;
+            }
+            .vp-gw-glass-card,
+            #vpGatewayStage2 .vp-gw-glass-card,
+            #vpGatewayStage3 .vp-gw-glass-card {
+                padding: 20px 16px !important;
+                border-radius: 20px;
+            }
+            .vp-gw-role-card {
+                padding: 18px 16px;
+                border-radius: 16px;
+            }
+            .vp-guest-2col-grid {
+                grid-template-columns: 1fr;
+            }
+            .metric-cards-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .app-top-header {
+                padding: 10px 12px !important;
+            }
+            .switch-btn {
+                padding: 6px 10px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+        }
     </style>
 </head>
 <body class="sidebar-is-collapsed">
@@ -4464,7 +4621,7 @@
                         <button type="button" class="vp-front-nav-link" id="navFrontPrivacy" onclick="switchFrontPageTab('privacy')">Privacy Policy</button>
                     </nav>
 
-                    <button type="button" class="vp-gw-primary-btn magnetic-btn" style="padding: 9px 18px; font-size: 13.5px;" onclick="showGatewayStage(1)">
+                    <button type="button" class="vp-gw-primary-btn magnetic-btn vp-front-topbar-cta" style="padding: 9px 18px; font-size: 13.5px;" onclick="showGatewayStage(1)">
                         <span>Launch Brand Monitoring</span>
                         <span aria-hidden="true">&rarr;</span>
                     </button>
@@ -4701,7 +4858,7 @@
                 <h2 style="font-family: var(--font-heading); font-size: 28px; font-weight: 400; color: #020617; margin: 4px 0 6px 0;">Verify Your Access Role</h2>
                 <p style="font-size: 13px; color: #475569; margin: 0;">
                     By continuing, you agree to the
-                    <button type="button" id="btnPrivacyPolicyToggle" onclick="togglePrivacyPolicyBox()" style="background: none; border: none; padding: 0; color: #0f172a; font-weight: 600; text-decoration: underline; cursor: pointer; font-size: 13px;">VerifyPulse Privacy Policy &amp; Acceptable Use Terms</button>.
+                    <button type="button" id="btnPrivacyPolicyToggle" onclick="togglePrivacyPolicyBox()" style="background: none; border: none; padding: 0; color: #0f172a; font-weight: 600; text-decoration: underline; cursor: pointer; font-size: 13px; text-align: left;">VerifyPulse Privacy Policy &amp; Acceptable Use Terms.</button>
                 </p>
 
                 <!-- Inline Privacy Policy Drawer -->
@@ -4782,7 +4939,7 @@
                     Enter your known official websites below. No external DNS or SSL scan runs on your company until your officer identity is verified.
                 </p>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="vp-guest-2col-grid">
                     <div>
                         <label for="vpGuestFullName" style="display: block; font-size: 12px; font-weight: 600; color: #020617; margin-bottom: 5px;">Your Full Name *</label>
                         <input type="text" id="vpGuestFullName" class="verify-lab-input" placeholder="e.g. Rajesh Kulkarni" style="width: 100%;">
@@ -5622,7 +5779,7 @@
                                 </div>
                                 <div id="visualProofSummaryText" style="font-size: 13px; color: #0f172a; font-weight: 500; margin-bottom: 10px;"></div>
                                 <ul id="visualProofBullets" style="margin: 0 0 14px 18px; padding: 0; font-size: 12.5px; color: #334155; line-height: 1.55;"></ul>
-                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px;">
                                     <div style="padding: 12px; border-radius: 10px; border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(248, 250, 252, 0.85);">
                                         <div style="font-size: 11.5px; font-weight: 700; color: #065f46; margin-bottom: 4px;">OFFICIAL BRAND SITE</div>
                                         <div id="visualProofOfficialMeta" style="font-size: 12px; color: #334155; margin-bottom: 8px; word-break: break-all;"></div>
@@ -5975,38 +6132,64 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
 
     <script>
         /* ------------------------------------------------------------------ */
-        /* 1. CURSOR GLOW (SMOOTH BLURRY GREY SPOTLIGHT AURA FOLLOWING MOUSE) */
+        /* 1. CURSOR GLOW (DESKTOP FINE-POINTER ONLY — NEVER ON TOUCH SCREENS) */
         /* ------------------------------------------------------------------ */
+        const vpIsFinePointer = Boolean(
+            window.matchMedia &&
+            window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+            !(navigator.maxTouchPoints > 0 && window.innerWidth <= 1024)
+        );
         const cursorGlowAura = document.getElementById('cursorGlowAura');
         let glowX = -999, glowY = -999;
         let glowTicking = false;
 
-        window.addEventListener('mousemove', (e) => {
-            glowX = e.clientX;
-            glowY = e.clientY;
-
-            if (cursorGlowAura && cursorGlowAura.style.opacity !== '1') {
-                cursorGlowAura.style.opacity = '1';
+        function hidePointerEffectsOnTouch() {
+            if (cursorGlowAura) {
+                cursorGlowAura.style.opacity = '0';
+                cursorGlowAura.style.display = 'none';
             }
+            const dot = document.getElementById('cursorDot');
+            const ring = document.getElementById('cursorRing');
+            if (dot) dot.style.display = 'none';
+            if (ring) ring.style.display = 'none';
+        }
 
-            if (!glowTicking) {
-                requestAnimationFrame(() => {
-                    if (cursorGlowAura) {
-                        cursorGlowAura.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
-                    }
-                    glowTicking = false;
-                });
-                glowTicking = true;
-            }
-        });
+        if (vpIsFinePointer) {
+            window.addEventListener('mousemove', (e) => {
+                if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+                glowX = e.clientX;
+                glowY = e.clientY;
 
-        document.addEventListener('mouseleave', () => {
-            if (cursorGlowAura) cursorGlowAura.style.opacity = '0';
-        });
+                if (cursorGlowAura && cursorGlowAura.style.opacity !== '1') {
+                    cursorGlowAura.style.opacity = '1';
+                }
 
-        document.addEventListener('mouseenter', () => {
-            if (cursorGlowAura) cursorGlowAura.style.opacity = '1';
-        });
+                if (!glowTicking) {
+                    requestAnimationFrame(() => {
+                        if (cursorGlowAura) {
+                            cursorGlowAura.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
+                        }
+                        glowTicking = false;
+                    });
+                    glowTicking = true;
+                }
+            });
+
+            document.addEventListener('mouseleave', () => {
+                if (cursorGlowAura) cursorGlowAura.style.opacity = '0';
+            });
+
+            document.addEventListener('mouseenter', () => {
+                if (cursorGlowAura) cursorGlowAura.style.opacity = '1';
+            });
+        } else {
+            hidePointerEffectsOnTouch();
+        }
+
+        window.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch') hidePointerEffectsOnTouch();
+        }, { passive: true });
+        window.addEventListener('touchstart', hidePointerEffectsOnTouch, { passive: true, once: true });
 
         /* ------------------------------------------------------------------ */
         /* 2. LENIS BUTTERY SMOOTH SCROLL INITIALIZATION                      */
@@ -6147,60 +6330,64 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         animate3DShield();
 
         /* ------------------------------------------------------------------ */
-        /* 4. MICRO-INTERACTIONS: MAGNETIC CURSOR & ELASTIC PULL              */
+        /* 4. MICRO-INTERACTIONS: MAGNETIC CURSOR & ELASTIC PULL (DESKTOP ONLY) */
         /* ------------------------------------------------------------------ */
         const cursorDot = document.getElementById('cursorDot');
         const cursorRing = document.getElementById('cursorRing');
         let mouseX = -100, mouseY = -100;
         let ringX = -100, ringY = -100;
 
-        window.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
-            cursorDot.style.left = `${mouseX}px`;
-            cursorDot.style.top = `${mouseY}px`;
-        });
+        if (vpIsFinePointer && cursorDot && cursorRing) {
+            window.addEventListener('mousemove', (e) => {
+                if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                cursorDot.style.left = `${mouseX}px`;
+                cursorDot.style.top = `${mouseY}px`;
+            });
 
-        function renderCursorRing() {
-            ringX += (mouseX - ringX) * 0.16;
-            ringY += (mouseY - ringY) * 0.16;
-            cursorRing.style.left = `${ringX}px`;
-            cursorRing.style.top = `${ringY}px`;
-            requestAnimationFrame(renderCursorRing);
+            function renderCursorRing() {
+                ringX += (mouseX - ringX) * 0.16;
+                ringY += (mouseY - ringY) * 0.16;
+                cursorRing.style.left = `${ringX}px`;
+                cursorRing.style.top = `${ringY}px`;
+                requestAnimationFrame(renderCursorRing);
+            }
+            renderCursorRing();
+
+            const magneticElements = document.querySelectorAll('.magnetic-btn, .tilt-card, .btn-black-circle, .brand-chip, .switch-btn, .transfer-row-item, .threat-select-pill');
+
+            magneticElements.forEach((el) => {
+                el.addEventListener('mouseenter', () => {
+                    cursorRing.classList.add('active-hover');
+                });
+
+                el.addEventListener('mousemove', (e) => {
+                    const rect = el.getBoundingClientRect();
+                    const centerX = rect.left + rect.width / 2;
+                    const centerY = rect.top + rect.height / 2;
+                    const distanceX = e.clientX - centerX;
+                    const distanceY = e.clientY - centerY;
+
+                    if (el.classList.contains('magnetic-btn') || el.classList.contains('btn-black-circle') || el.classList.contains('brand-chip')) {
+                        el.style.transform = `translate(${distanceX * 0.22}px, ${distanceY * 0.22}px)`;
+                    }
+                });
+
+                el.addEventListener('mouseleave', () => {
+                    cursorRing.classList.remove('active-hover');
+                    if (el.classList.contains('magnetic-btn') || el.classList.contains('btn-black-circle') || el.classList.contains('brand-chip')) {
+                        el.style.transform = 'translate(0px, 0px)';
+                    }
+                });
+            });
         }
-        renderCursorRing();
-
-        const magneticElements = document.querySelectorAll('.magnetic-btn, .tilt-card, .btn-black-circle, .brand-chip, .switch-btn, .transfer-row-item, .threat-select-pill');
-
-        magneticElements.forEach((el) => {
-            el.addEventListener('mouseenter', () => {
-                cursorRing.classList.add('active-hover');
-            });
-
-            el.addEventListener('mousemove', (e) => {
-                const rect = el.getBoundingClientRect();
-                const centerX = rect.left + rect.width / 2;
-                const centerY = rect.top + rect.height / 2;
-                const distanceX = e.clientX - centerX;
-                const distanceY = e.clientY - centerY;
-
-                if (el.classList.contains('magnetic-btn') || el.classList.contains('btn-black-circle') || el.classList.contains('brand-chip')) {
-                    el.style.transform = `translate(${distanceX * 0.22}px, ${distanceY * 0.22}px)`;
-                }
-            });
-
-            el.addEventListener('mouseleave', () => {
-                cursorRing.classList.remove('active-hover');
-                if (el.classList.contains('magnetic-btn') || el.classList.contains('btn-black-circle') || el.classList.contains('brand-chip')) {
-                    el.style.transform = 'translate(0px, 0px)';
-                }
-            });
-        });
 
         /* ------------------------------------------------------------------ */
-        /* 5. 3D CARD PARALLAX & SPECULAR GLARE EFFECT (INWARD TACTILE TILT)  */
+        /* 5. 3D CARD PARALLAX & SPECULAR GLARE EFFECT (DESKTOP ONLY)          */
         /* ------------------------------------------------------------------ */
         function bindTiltCards(rootEl = document) {
+            if (!vpIsFinePointer) return;
             const cards = rootEl.querySelectorAll('[data-tilt]');
             cards.forEach((card) => {
                 if (card.dataset.tiltBound === '1') return;
@@ -9638,8 +9825,9 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 const err = document.getElementById('vpAuthorityErrorBox');
                 if (err) err.style.display = 'none';
                 setTimeout(() => {
+                    if (!vpIsFinePointer) return;
                     const inp = document.getElementById('vpAuthorityKeyInput');
-                    if (inp) inp.focus();
+                    if (inp) inp.focus({ preventScroll: true });
                 }, 120);
             }
             if (stageNum === 2) {
