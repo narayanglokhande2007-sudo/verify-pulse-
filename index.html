@@ -4737,9 +4737,13 @@
                             VerifyPulse helps Indian Banks, NBFCs, and FinTech security teams identify unauthorized lookalike domains and rogue Android app hosts targeting their brand. Using live Google DNS-over-HTTPS checks across 58 Indian BFSI lookalike patterns, free-hosting PaaS checks, public SSL Certificate Transparency logs (crt.sh), and officer-approved whitelists, VerifyPulse isolates outside infrastructure and prepares IT Act Section 66D takedown notice drafts under full officer control.
                         </p>
 
-                        <div style="display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 28px;">
+                        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 28px;">
                             <button type="button" class="vp-gw-primary-btn magnetic-btn" id="btnGatewayLaunch" onclick="showGatewayStage(1)">
                                 <span>Launch Brand Monitoring</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </button>
+                            <button type="button" class="btn-secondary-action magnetic-btn" id="btnFrontHeroDemo" onclick="enterDemoMode()" style="padding: 13px 20px; font-size: 14.5px; font-weight: 600;">
+                                <span>Try Sample Demo (XYZ Bank)</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </button>
                             <button type="button" class="vp-front-nav-link" onclick="switchFrontPageTab('services')" style="font-size: 15.5px;">Explore B2B Services &darr;</button>
@@ -5097,6 +5101,22 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- Sample Interactive Product Demo Strip (100% Fictional XYZ Bank Data) -->
+                <div class="vp-gw-role-card" id="vpGatewayDemoStrip" style="margin-top: 16px; padding: 18px 22px; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: linear-gradient(135deg, rgba(255,255,255,0.78), rgba(241,245,249,0.52));">
+                    <div style="flex: 1; min-width: 240px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                            <span class="metric-pill gray" style="font-size: 11px;">SANDBOX PREVIEW &middot; ZERO REAL BANK DATA</span>
+                        </div>
+                        <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 500; color: #020617; margin: 0 0 4px 0;">See the Full CISO Report Console Before Applying</h3>
+                        <p style="font-size: 13px; color: #334155; margin: 0; line-height: 1.5;">
+                            Explore all 7 forensic boxes, WebCrypto SHA-256 evidence digests, visual comparison layout, and IT Act Section 66D notice drafts using a fictional sample institution (<strong>XYZ National FinBank Ltd.</strong>).
+                        </p>
+                    </div>
+                    <button type="button" class="btn-secondary-action magnetic-btn" id="btnGatewayStageDemo" onclick="enterDemoMode()" style="padding: 12px 20px; font-size: 14px; font-weight: 600; white-space: nowrap;">
+                        <span>View Sample Demo (XYZ Bank) &rarr;</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -5418,6 +5438,7 @@
                         <span class="pulse-dot" id="stagingSourceDot" style="background: #f59e0b; width: 6px; height: 6px;"></span>
                         <span id="stagingSourceText">B2B STAGING &middot; Connecting API...</span>
                     </div>
+                    <button type="button" class="vp-gw-primary-btn magnetic-btn" id="btnDemoRequestAccess" onclick="exitDemoToOnboarding()" style="display: none; padding: 8px 14px; font-size: 12.5px; border-radius: 10px;">Request Access for Your Bank &rarr;</button>
                     <button type="button" class="threat-filter-btn" id="btnLockSession" onclick="lockAndResetToGateway()" style="display: none; border-left: 1px solid rgba(15,23,42,0.14); padding-left: 12px; color: #0f172a; font-weight: 600;" title="Clear active key and return to VerifyPulse Gateway">Lock / Exit</button>
                 </div>
             </header>
@@ -6716,6 +6737,31 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
                 kpiVisualMatch: "Pending Scan",
                 kpiLegalAction: "Pending Scan",
                 items: []
+            },
+            xyz_demo: {
+                brand: "XYZ National FinBank Ltd. (Sample Demo)",
+                officialDomain: "xyzfinbank.example",
+                greeting: "Defense Console · XYZ National FinBank (Sample Demo)",
+                sub: "Synthetic BFSI showcase (RFC 2606 .example domains only — zero real bank or NBFC data)",
+                perimeter: 58,
+                threats: 3,
+                readiness: "3 Drafts Ready",
+                resolution: "Sample Escalation",
+                riskPercent: 84,
+                riskCaption: "SYNTHETIC DEMO · HIGH SAMPLE RISK",
+                dialOffset: 70,
+                kpiConfidence: "89.2%",
+                kpiDispatch: "1 Suspended / 3 Draft Ready",
+                kpiVisualMatch: "Sample Mockup Ready",
+                kpiLegalAction: "3 Drafts + 1 Closed",
+                _fromServerApi: false,
+                _isSyntheticDemo: true,
+                _officialAssets: [
+                    "xyzfinbank.example",
+                    "netbanking.xyzfinbank.example",
+                    "loans.xyzfinbank.example"
+                ],
+                items: []
             }
         };
 
@@ -6737,12 +6783,15 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
 
             const tenantCrumb = document.getElementById('activeTenantCrumb');
             if (tenantCrumb) {
+                const isSyntheticDemo = isDemoMode() || Boolean(data && data._isSyntheticDemo);
                 const isCatalogDemo = ['navi', 'smfg', 'aye'].includes(activeBrand) && !data._fromServerApi;
-                tenantCrumb.innerText = isCatalogDemo
-                    ? `DEMO PILOT · ${data.brand}`
-                    : `ACTIVE TENANT · ${data.brand}`;
+                tenantCrumb.innerText = isSyntheticDemo
+                    ? 'SYNTHETIC DEMO · XYZ National FinBank Ltd.'
+                    : (isCatalogDemo ? `DEMO PILOT · ${data.brand}` : `ACTIVE TENANT · ${data.brand}`);
                 if (typeof setStagingSourceStatus === 'function') {
-                    if (data._fromServerApi) {
+                    if (isSyntheticDemo) {
+                        setStagingSourceStatus('client', 'SAMPLE WORKSPACE · Zero Real Bank Data');
+                    } else if (data._fromServerApi) {
                         setStagingSourceStatus('live', `LIVE SERVER API · ${data.brand}`);
                     } else if (isCatalogDemo) {
                         setStagingSourceStatus('client', `CATALOG DEMO · ${data.brand}`);
@@ -7110,7 +7159,7 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             }
             if (controls) {
                 if (!canWrite) {
-                    controls.innerHTML = '<div style="font-size: 12px; color: #475569;">Unlock with your VerifyPulse Authority Key to attach analyst sandbox screenshot evidence for this case.</div>';
+                    controls.innerHTML = `<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #475569;"><span>Analyst sandbox screenshot uploads require Verified Officer Access.</span>${isDemoMode() ? '<button type="button" class="threat-filter-btn" onclick="exitDemoToOnboarding()" style="font-size: 11.5px; font-weight: 600; color: #0f172a;">Request Access for Your Bank &rarr;</button>' : ''}</div>`;
                 } else {
                     controls.innerHTML = `
                         <div style="font-size: 12px; color: #334155; margin-bottom: 8px;"><strong>SOC Isolated Sandbox VM Only:</strong> Paste (<strong>Ctrl+V</strong>) or attach a verified screenshot captured inside your dedicated security sandbox:</div>
@@ -7412,24 +7461,117 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             const panel = document.getElementById('visualProofComparisonPanel');
             if (!panel || !item || !item.domain) return;
             const domKey = String(item.domain).toLowerCase();
-            const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
+            const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'xyz_demo');
             const cachedManual = manualEvidenceCache[`${targetBank}|${domKey}`] || null;
             renderManualEvidencePanel(domKey, cachedManual);
             const cached = visualProofCache[domKey];
             if (cached) {
                 renderVisualProofResult(cached);
+            } else if (isDemoMode() && panel.style.display === 'block') {
+                renderDemoVisualScreenshotMockup(item);
             } else {
                 panel.style.display = 'none';
             }
         }
 
+        function renderDemoVisualScreenshotMockup(item) {
+            const panel = document.getElementById('visualProofComparisonPanel');
+            const badge = document.getElementById('visualProofVerdictBadge');
+            const sumEl = document.getElementById('visualProofSummaryText');
+            const bulletsEl = document.getElementById('visualProofBullets');
+            const offMeta = document.getElementById('visualProofOfficialMeta');
+            const offShotBox = document.getElementById('visualProofOfficialShotBox');
+            const susMeta = document.getElementById('visualProofSuspectMeta');
+            const susShotBox = document.getElementById('visualProofSuspectShotBox');
+            if (!panel || !item) return;
+
+            const isBlocked = item.status === 'BLOCKED';
+            const officialDom = 'xyzfinbank.example';
+            const suspectDom = String(item.domain || 'xyzfinbank-kyc-verify.example');
+
+            panel.style.display = 'block';
+            if (badge) {
+                badge.className = isBlocked ? 'metric-pill green' : 'metric-pill amber';
+                badge.innerText = isBlocked
+                    ? 'SYNTHETIC PREVIEW · CASE HELD'
+                    : 'SYNTHETIC VISUAL COMPARISON MOCKUP';
+            }
+            if (sumEl) {
+                sumEl.innerText = isBlocked
+                    ? `Sample suspended view for ${suspectDom}: live customer access is inactive in this simulated case.`
+                    : `Sample comparison preview showing how verified officers inspect ${officialDom} alongside unauthorized host ${suspectDom}. Live Browserless screenshots run only after officer verification.`;
+            }
+            if (bulletsEl) {
+                bulletsEl.innerHTML = [
+                    'Synthetic preview only — no external browser session or live website crawl executed.',
+                    isBlocked
+                        ? 'Simulated status: serverHold / suspended portal notice documented before closure.'
+                        : 'Live officer view highlights side-by-side title, redirect hop, and visual brand reuse or anti-bot gates.',
+                    'For sites showing human-verification walls, verified officers attach isolated SOC sandbox captures cleanly below.'
+                ].map(t => `<li>${escapeHtml(t)}</li>`).join('');
+            }
+            if (offMeta) offMeta.innerText = `${officialDom} · HTTP 200 (Sample) · "XYZ National FinBank — Official Portal"`;
+            if (offShotBox) {
+                offShotBox.innerHTML = `
+                    <svg viewBox="0 0 360 170" width="100%" height="146" role="img" aria-label="Synthetic official portal preview" style="display: block; background: #f8fafc;">
+                        <rect x="0" y="0" width="360" height="26" fill="#0f172a"/>
+                        <circle cx="14" cy="13" r="4" fill="#94a3b8"/><circle cx="28" cy="13" r="4" fill="#94a3b8"/><circle cx="42" cy="13" r="4" fill="#94a3b8"/>
+                        <rect x="64" y="6" width="220" height="14" rx="4" fill="#1e293b"/>
+                        <text x="72" y="16" fill="#e2e8f0" font-size="9" font-family="monospace">https://xyzfinbank.example</text>
+                        <rect x="18" y="42" width="130" height="14" rx="3" fill="#0f172a"/>
+                        <text x="24" y="52" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">XYZ NATIONAL FINBANK</text>
+                        <rect x="18" y="66" width="200" height="10" rx="2" fill="#cbd5e1"/>
+                        <rect x="18" y="82" width="170" height="8" rx="2" fill="#e2e8f0"/>
+                        <rect x="18" y="102" width="104" height="24" rx="5" fill="#10b981" fill-opacity="0.18" stroke="#10b981"/>
+                        <text x="28" y="117" fill="#065f46" font-size="9" font-weight="700" font-family="sans-serif">OFFICIAL BASELINE</text>
+                        <text x="18" y="152" fill="#64748b" font-size="8.5" font-family="sans-serif">SYNTHETIC OFFICIAL REFERENCE WIREFRAME</text>
+                    </svg>
+                `;
+            }
+            if (susMeta) susMeta.innerText = `${suspectDom} · ${isBlocked ? 'SUSPENDED (Sample)' : 'HTTP 200 (Sample)'} · "${escapeHtml(item.pageTitle || 'Sample Lookalike Page')}"`;
+            if (susShotBox) {
+                susShotBox.innerHTML = isBlocked
+                    ? `
+                        <svg viewBox="0 0 360 170" width="100%" height="146" role="img" aria-label="Synthetic suspended domain preview" style="display: block; background: #f8fafc;">
+                            <rect x="0" y="0" width="360" height="26" fill="#475569"/>
+                            <text x="16" y="16" fill="#f1f5f9" font-size="9" font-family="monospace">hxxps://${escapeHtml(suspectDom)}/</text>
+                            <rect x="44" y="52" width="272" height="66" rx="8" fill="#ecfdf5" stroke="#10b981"/>
+                            <text x="180" y="80" text-anchor="middle" fill="#065f46" font-size="11" font-weight="700" font-family="sans-serif">SYNTHETIC SUSPENDED SAMPLE</text>
+                            <text x="180" y="99" text-anchor="middle" fill="#334155" font-size="9" font-family="sans-serif">Simulated serverHold / Host Abuse Suspension Complete</text>
+                        </svg>
+                    `
+                    : `
+                        <svg viewBox="0 0 360 170" width="100%" height="146" role="img" aria-label="Synthetic lookalike sample preview" style="display: block; background: #fff5f5;">
+                            <rect x="0" y="0" width="360" height="26" fill="#7f1d1d"/>
+                            <text x="14" y="16" fill="#fee2e2" font-size="9" font-family="monospace">hxxps://${escapeHtml(suspectDom)}/</text>
+                            <rect x="18" y="42" width="152" height="14" rx="3" fill="#b91c1c"/>
+                            <text x="24" y="52" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">FAKE XYZ KYC PORTAL (MOCK)</text>
+                            <rect x="18" y="66" width="150" height="18" rx="4" fill="#ffffff" stroke="#fca5a5"/>
+                            <text x="24" y="78" fill="#991b1b" font-size="8" font-family="sans-serif">Sample Input Field: PAN / OTP Mock</text>
+                            <rect x="18" y="92" width="110" height="22" rx="4" fill="#ef4444"/>
+                            <text x="28" y="106" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">VERIFY KYC NOW (MOCK)</text>
+                            <rect x="195" y="42" width="146" height="72" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+                            <text x="206" y="60" fill="#0f172a" font-size="8.5" font-weight="700" font-family="sans-serif">LOOKALIKE INDICATORS</text>
+                            <text x="206" y="76" fill="#475569" font-size="8" font-family="sans-serif">- Unauthorised brand term</text>
+                            <text x="206" y="90" fill="#475569" font-size="8" font-family="sans-serif">- Non-official registrar NS</text>
+                            <text x="206" y="104" fill="#475569" font-size="8" font-family="sans-serif">- Sec 66D draft prepared</text>
+                            <text x="18" y="152" fill="#991b1b" font-size="8.5" font-weight="700" font-family="sans-serif">SYNTHETIC VISUAL COMPARISON MOCKUP · ZERO REAL DATA</text>
+                        </svg>
+                    `;
+            }
+            renderManualEvidencePanel(suspectDom, null);
+        }
+
         async function runVisualScreenshotProof() {
+            const brandData = RADAR_DB[activeBrand] || RADAR_DB['xyz_demo'] || RADAR_DB['navi'];
+            const item = (brandData && brandData.items && brandData.items[activeThreatIdx]) ? brandData.items[activeThreatIdx] : null;
             if (isGuestSandbox()) {
-                showToast('Cloud visual inspection requires an active VerifyPulse Authority Key.');
+                if (item) {
+                    renderDemoVisualScreenshotMockup(item);
+                    showToast('Synthetic Visual Comparison Mockup loaded (live capture unlocks with Officer Key).');
+                }
                 return;
             }
-            const brandData = RADAR_DB[activeBrand] || RADAR_DB['navi'];
-            const item = (brandData && brandData.items && brandData.items[activeThreatIdx]) ? brandData.items[activeThreatIdx] : null;
             if (!item || !item.domain) {
                 showToast('Select a domain first to run visual screenshot verification.');
                 return;
@@ -7878,6 +8020,9 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         }
 
         async function runLiveForensicRecon(domain, forceRefresh = false) {
+            if (isGuestSandbox()) {
+                return liveReconCache.get(domain) || null;
+            }
             if (!isValidDomainTarget(domain)) return null;
             if (!forceRefresh && liveReconCache.has(domain)) return liveReconCache.get(domain);
 
@@ -7921,6 +8066,10 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
         }
 
         async function triggerModalLiveRecon() {
+            if (isGuestSandbox()) {
+                showToast('Demo Mode: Pre-loaded synthetic DoH, RDAP & CT telemetry active. Live queries require Verified Officer Access.');
+                return;
+            }
             const data = RADAR_DB[activeBrand] || RADAR_DB['navi'];
             const currentItem = (data && data.items) ? (data.items[activeThreatIdx] || data.items[0]) : null;
             if (!currentItem || !isValidDomainTarget(currentItem.domain)) {
@@ -8635,8 +8784,8 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
         }
 
         function selectBrand(brandKey, evt) {
-            if (isGuestSandbox() && brandKey !== 'navi') {
-                showToast('Guest Preview is locked to sample workspace — verify an Officer Key for live monitoring.');
+            if (isGuestSandbox() && brandKey !== 'xyz_demo') {
+                showToast('Sample Demo is locked to XYZ National FinBank Ltd. — Request Access to scan real banks.');
                 return;
             }
             if (isLockedTenant() && brandKey !== vpAccessSession.tenantId) {
@@ -8905,7 +9054,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
 
         async function updateThreatCaseWorkflow(newStatus) {
             if (isGuestSandbox()) {
-                showToast('Case workflow changes are locked in Guest Preview.');
+                showToast('Sample Demo is read-only. Request Officer Access to log real takedown workflows.');
                 return;
             }
             const data = RADAR_DB[activeBrand] || RADAR_DB['navi'];
@@ -9579,7 +9728,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
 
         function scanNamedBrand(brandSlug, evt) {
             if (isGuestSandbox()) {
-                showToast('Guest Preview cannot switch banks. Enter an Authorised Key.');
+                showToast('Sample Demo cannot switch to real institutions. Request Access for your bank.');
                 return;
             }
             if (isLockedTenant() && brandSlug !== vpAccessSession.tenantId) {
@@ -9596,7 +9745,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
 
         function triggerLiveBrandScan() {
             if (isGuestSandbox()) {
-                showToast('Live scanning is disabled in Guest Preview.');
+                showToast('Live scanning of real Banks/NBFCs requires Verified Officer Access.');
                 return;
             }
             if (isLockedTenant()) {
@@ -9614,7 +9763,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
         function handleSearchInput(e) {
             if (e && e.key === 'Enter') {
                 if (isGuestSandbox() || isLockedTenant()) {
-                    showToast(isGuestSandbox() ? 'Custom bank search locked in Guest Preview.' : 'Filtering active institution list only (VERIFY-LOCK).');
+                    showToast(isGuestSandbox() ? 'Filtering XYZ Demo indicators only — Request Access to scan real banks.' : 'Filtering active institution list only (VERIFY-LOCK).');
                     return;
                 }
                 triggerLiveBrandScan();
@@ -9638,7 +9787,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
 
         function togglePortfolioMonitorTray() {
             if (isGuestSandbox()) {
-                showToast('Portfolio CT Monitor is locked in Guest Preview.');
+                showToast('On-Demand CT Portfolio Monitor unlocks with Verified Officer Access.');
                 return;
             }
             const tray = document.getElementById('portfolioMonitorTray');
@@ -9834,13 +9983,21 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
         }
 
         async function runB2bTakedownDryRun() {
-            if (isGuestSandbox()) {
-                showToast('Takedown Dry-Run is locked in Guest Preview.');
-                return;
-            }
-            const data = RADAR_DB[activeBrand] || RADAR_DB['smfg'];
+            const data = RADAR_DB[activeBrand] || RADAR_DB['xyz_demo'] || RADAR_DB['smfg'];
             const item = (data && data.items) ? (data.items[activeThreatIdx] || data.items[0]) : null;
             const outEl = document.getElementById('cat7DryRunOutput');
+            if (isGuestSandbox()) {
+                if (item && outEl && isDemoMode()) {
+                    const digest = await computeCanonicalEvidenceDigest(item);
+                    const routing = resolveAbuseRoutingProof(item.domain, [item.ns], item.host, item.abuse);
+                    outEl.style.display = 'block';
+                    outEl.innerHTML = `<b>[SYNTHETIC DEMO DRY-RUN PREVIEW — ZERO EXTERNAL EMAILS SENT]</b><br>Sample Target: ${escapeHtml(item.domain)}<br>Abuse Contact Mapped: <b>${escapeHtml(routing.abuseEmail)}</b> (${escapeHtml(routing.provider)})<br>Routing Rule: ${escapeHtml(routing.matchedRule)}<br>WebCrypto SHA-256 Digest: <code>${escapeHtml(digest && digest.hex ? digest.hex : 'Unavailable')}</code>`;
+                    showToast('Synthetic Dry-Run preview generated with client SHA-256 digest.');
+                } else {
+                    showToast('Takedown Dry-Run requires Verified Officer Access.');
+                }
+                return;
+            }
             if (!item || !outEl) return;
 
             outEl.style.display = 'block';
@@ -9869,12 +10026,12 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
         }
 
         async function exportCisoCsvReport() {
-            if (isGuestSandbox()) {
+            if (isGuestSandbox() && !(isDemoMode() && activeBrand === 'xyz_demo')) {
                 showToast('CSV export is locked in Guest Preview.');
                 return;
             }
-            const data = RADAR_DB[activeBrand] || RADAR_DB['navi'];
-            if (data && data._fromServerApi) {
+            const data = RADAR_DB[activeBrand] || RADAR_DB['xyz_demo'] || RADAR_DB['navi'];
+            if (data && data._fromServerApi && !isGuestSandbox()) {
                 try {
                     const res = await fetch(`/api/brand-protection/export-report?bank_id=${encodeURIComponent(activeBrand)}&format=csv`, {
                         headers: getSessionB2bHeaders(),
@@ -9922,20 +10079,22 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             const url = URL.createObjectURL(csvBlob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `verifypulse-ciso-audit-${activeBrand}.csv`;
+            a.download = isDemoMode()
+                ? 'verifypulse-synthetic-demo-xyzfinbank.csv'
+                : `verifypulse-ciso-audit-${activeBrand}.csv`;
             document.body.appendChild(a);
             a.click();
             a.remove();
             URL.revokeObjectURL(url);
-            showToast(`Exported CISO CSV report for ${data.brand}`);
+            showToast(isDemoMode() ? 'Exported Synthetic Demo CSV sample for XYZ National FinBank Ltd.' : `Exported CISO CSV report for ${data.brand}`);
         }
 
         async function exportEvidenceBundle() {
-            if (isGuestSandbox()) {
+            if (isGuestSandbox() && !(isDemoMode() && activeBrand === 'xyz_demo')) {
                 showToast('Evidence JSON export is locked in Guest Preview.');
                 return;
             }
-            const data = (RADAR_DB[activeBrand] || RADAR_DB['smfg']);
+            const data = (RADAR_DB[activeBrand] || RADAR_DB['xyz_demo'] || RADAR_DB['smfg']);
             const item = (data && data.items) ? (data.items[activeThreatIdx] || data.items[0]) : null;
             if (!item) return;
 
@@ -9944,6 +10103,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             const lexical = analyzeDomainLexicalSignals(item, data.brand);
             const bundle = {
                 schemaVersion: 'verifypulse-forensic-dossier-v1',
+                syntheticDemo: Boolean(isDemoMode()),
                 exportedAtUtc: new Date().toISOString(),
                 stagingMode: true,
                 targetBrand: data.brand,
@@ -10238,7 +10398,11 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
         };
 
         function isGuestSandbox() {
-            return vpAccessSession.role === 'GUEST';
+            return vpAccessSession.role === 'GUEST' || vpAccessSession.role === 'DEMO';
+        }
+
+        function isDemoMode() {
+            return vpAccessSession.role === 'DEMO';
         }
 
         function isLockedTenant() {
@@ -10567,6 +10731,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
 
         function applyAccessModeRestrictions() {
             const lockBtn = document.getElementById('btnLockSession');
+            const demoReqBtn = document.getElementById('btnDemoRequestAccess');
             const rolePill = document.getElementById('vpAccessRolePill');
             const quickBar = document.getElementById('quickBrandBar');
             const whitelistBtn = document.getElementById('btnToggleWhitelistTray');
@@ -10580,7 +10745,35 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             const exportCsvBtn = document.querySelector('button[onclick="exportCisoCsvReport()"]');
             const exportJsonBtn = document.querySelector('button[onclick="exportEvidenceBundle()"]');
 
-            if (lockBtn) lockBtn.style.display = vpAccessSession.role === 'NONE' ? 'none' : 'inline-flex';
+            if (lockBtn) {
+                lockBtn.style.display = vpAccessSession.role === 'NONE' ? 'none' : 'inline-flex';
+                lockBtn.innerText = isDemoMode() ? 'Exit Demo' : 'Lock / Exit';
+            }
+            if (demoReqBtn) demoReqBtn.style.display = isDemoMode() ? 'inline-flex' : 'none';
+
+            if (isDemoMode()) {
+                if (quickBar) quickBar.style.display = 'none';
+                if (accessReqBtn) accessReqBtn.style.display = 'none';
+                if (whitelistBtn) whitelistBtn.style.display = 'none';
+                if (portfolioBtn) portfolioBtn.style.display = 'none';
+                if (flagBtn) flagBtn.style.display = 'none';
+                if (scanBtn) {
+                    scanBtn.disabled = false;
+                    scanBtn.style.opacity = '0.62';
+                    scanBtn.style.cursor = 'not-allowed';
+                }
+                if (wfPanel) wfPanel.style.display = 'block';
+                if (dryRunBtn) dryRunBtn.style.display = 'inline-flex';
+                if (exportCsvBtn) exportCsvBtn.style.display = 'inline-flex';
+                if (exportJsonBtn) exportJsonBtn.style.display = 'inline-flex';
+                if (rolePill) {
+                    rolePill.style.display = 'inline-flex';
+                    rolePill.className = 'staging-source-pill is-client';
+                    rolePill.innerText = 'SYNTHETIC DEMO · XYZ NATIONAL FINBANK (NO REAL DATA)';
+                }
+                if (searchInp) searchInp.placeholder = 'Filter synthetic XYZ Demo threats (Request Access for live banks)...';
+                return;
+            }
 
             if (whitelistBtn) whitelistBtn.style.display = 'inline-flex';
             if (portfolioBtn) portfolioBtn.style.display = 'inline-flex';
@@ -10626,10 +10819,14 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             if (shell) shell.style.display = 'flex';
             if (window.lenis && typeof window.lenis.start === 'function') window.lenis.start();
 
-            activeBrand = targetBrandSlug || 'navi';
+            activeBrand = targetBrandSlug || (isDemoMode() ? 'xyz_demo' : 'navi');
             activeThreatIdx = 0;
 
-            Object.keys(RADAR_DB).forEach(k => applyCaseOverridesToBrand(k, RADAR_DB[k].items));
+            if (!isDemoMode()) {
+                Object.keys(RADAR_DB).forEach(k => {
+                    if (k !== 'xyz_demo') applyCaseOverridesToBrand(k, RADAR_DB[k].items);
+                });
+            }
             applyAccessModeRestrictions();
             applyRadarTheme();
             setupScrollspy();
@@ -10644,14 +10841,380 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
             }
             window.dispatchEvent(new Event('resize'));
 
-            if (!skipServerScan) {
+            if (!skipServerScan && !isGuestSandbox()) {
                 runStage1ApiDiscovery(activeBrand, true);
             }
         }
 
-        function enterGuestMode() {
-            // Unverified visitors are routed strictly through the Zero-Leak Onboarding & 72h Verification Gate
+        function buildSyntheticReconRecord(spec) {
+            return {
+                state: 'ready',
+                domain: spec.domain,
+                fetchedAt: '2026-12-26T00:00:00.000Z',
+                doh: {
+                    A: { ok: spec.ips.length > 0, answers: spec.ips.map(ip => ({ data: ip, TTL: 300 })) },
+                    AAAA: { ok: true, answers: [] },
+                    CNAME: { ok: true, answers: [] },
+                    NS: { ok: true, answers: spec.nsList.map(ns => ({ data: ns, TTL: 3600 })) },
+                    MX: { ok: true, answers: spec.mxList.map(mx => ({ data: mx, TTL: 1800 })) },
+                    TXT: { ok: true, answers: spec.spf ? [{ data: spec.spf, TTL: 1800 }] : [] },
+                    DMARC: { ok: true, answers: spec.dmarc ? [{ data: spec.dmarc, TTL: 1800 }] : [] }
+                },
+                rdap: {
+                    ok: true,
+                    regDate: spec.regDate,
+                    updDate: spec.updDate,
+                    expDate: spec.expDate,
+                    registrar: spec.registrar,
+                    statusList: spec.rdapStatuses
+                },
+                ct: {
+                    ok: true,
+                    source: 'synthetic_demo_snapshot',
+                    count: spec.ctCount,
+                    uniqueCerts: spec.ctCount > 0 ? 1 : 0,
+                    notBefore: spec.ctNotBefore || null,
+                    latestCa: spec.ctIssuer || null
+                }
+            };
+        }
+
+        function seedDemoXyzDataset() {
+            const demoSpecs = [
+                {
+                    domain: 'xyzfinbank-kyc-verify.example',
+                    status: 'LIVE',
+                    evidenceBucket: 'CONFIRMED',
+                    amount: 'CRITICAL',
+                    amountClass: 'red',
+                    avatar: 'KY',
+                    avatarClass: 'avatar-rose',
+                    headline: 'Simulated Aadhaar & KYC OTP Lookalike Portal (XYZ Bank Sample)',
+                    sub: 'Cloudflare Proxy (203.0.113.42) · Synthetic Lookalike Vector',
+                    pageTitle: 'XYZ National FinBank — Urgent KYC Verification',
+                    ip: '203.0.113.42',
+                    host: 'Cloudflare Inc. (AS13335 Sample)',
+                    ns: 'carl.ns.cloudflare.com, nina.ns.cloudflare.com',
+                    ips: ['203.0.113.42'],
+                    nsList: ['carl.ns.cloudflare.com', 'nina.ns.cloudflare.com'],
+                    mxList: [],
+                    spf: '',
+                    dmarc: '',
+                    regDate: '2026-12-12',
+                    updDate: '2026-12-20',
+                    expDate: '2027-12-12',
+                    registrar: 'GoDaddy LLC (Sample Record)',
+                    rdapStatuses: ['clientTransferProhibited'],
+                    ctCount: 2,
+                    ctNotBefore: '2026-12-12T06:15:00',
+                    ctIssuer: "Let's Encrypt (R10 Sample)",
+                    abuse: 'abuse@godaddy.com',
+                    registry: 'IANA Reserved .example (Synthetic)',
+                    vector: 'Phishing Portal / Brand Impersonation',
+                    threatType: 'PHISHING WEB PORTAL (SYNTHETIC DEMO)',
+                    similarityPct: '91.5%',
+                    officialStem: 'xyzfinbank',
+                    rogueStem: 'xyzfinbank-kyc-verify',
+                    customerTrap: 'Simulated fake KYC update prompt asking customers for PAN, Aadhaar, and login OTP.',
+                    trapTitle: 'Fake KYC & Credential Harvesting (Sample)',
+                    trapFunnel: 'Entry Funnel: SMS phishing lure directing customers to lookalike .example KYC page',
+                    trapPayload: 'Payload / Exploit: Unauthorized web form impersonating XYZ National FinBank login',
+                    trapLoss: 'Direct Risk: Customer banking credentials and OTP theft (Simulated)',
+                    takedownFeasibility: 'RFC 2142 Abuse Escalation & Sec 66D Draft Ready',
+                    takedownTitle: 'Registrar & Host Abuse Escalation Draft (Sample)',
+                    takedownLegal: 'IT Act 2000 Section 66D & IT Rules 2021 Rule 3(1)(d)',
+                    takedownAuthority: 'GoDaddy LLC / Cloudflare Abuse Desk (Manual Officer Dispatch)',
+                    takedownSla: 'Sample Draft Only — Zero automatic dispatch',
+                    hostCoop: 'Cloudflare Inc. (abuse@cloudflare.com)',
+                    hostTitle: 'CDN Edge & Registrar Contact Mapped',
+                    hostTier: 'ISP Profile: Cloudflare Reverse Proxy · Documentation IPv4 203.0.113.42',
+                    hostAbuse: 'abuse@godaddy.com / abuse@cloudflare.com (Sample Draft)',
+                    hostCert: 'CERT-In Section 70B & IT Act 66D Template Prepared',
+                    proofSummary: 'SYNTHETIC SAMPLE: Unauthorized domain suffix (-kyc-verify) outside xyzfinbank.example official whitelist',
+                    proofTags2: [
+                        { label: 'Google DoH Simulated Match', class: 'red' },
+                        { label: 'CT SSL Issued 2026-12-12', class: 'red' },
+                        { label: 'SYNTHETIC DEMO', class: 'amber' }
+                    ],
+                    auditTrail: [
+                        { at: '2026-12-20T09:15:00Z', status: 'LIVE', operator: 'Demo System Seed', note: 'Synthetic lookalike sample initialized for officer preview' }
+                    ]
+                },
+                {
+                    domain: 'xyzfin-instantloan-app.example',
+                    status: 'LIVE',
+                    evidenceBucket: 'CONFIRMED',
+                    amount: 'HIGH',
+                    amountClass: 'red',
+                    avatar: 'AP',
+                    avatarClass: 'avatar-rose',
+                    headline: 'Simulated Rogue Android Loan App Distribution Host',
+                    sub: 'DigitalOcean LLC (198.51.100.77) · Synthetic Rogue APK Vector',
+                    pageTitle: 'XYZ Instant Personal Loan — Direct APK Download',
+                    ip: '198.51.100.77',
+                    host: 'DigitalOcean LLC (AS14061 Sample)',
+                    ns: 'ns1.digitalocean.com, ns2.digitalocean.com',
+                    ips: ['198.51.100.77'],
+                    nsList: ['ns1.digitalocean.com', 'ns2.digitalocean.com'],
+                    mxList: [],
+                    spf: '',
+                    dmarc: '',
+                    regDate: '2026-12-08',
+                    updDate: '2026-12-18',
+                    expDate: '2027-12-08',
+                    registrar: 'Namecheap Inc. (Sample Record)',
+                    rdapStatuses: ['ok'],
+                    ctCount: 1,
+                    ctNotBefore: '2026-12-08T11:20:00',
+                    ctIssuer: 'ZeroSSL RSA Domain Secure CA (Sample)',
+                    abuse: 'abuse@digitalocean.com',
+                    registry: 'IANA Reserved .example (Synthetic)',
+                    vector: 'Rogue Mobile App / APK Vector',
+                    threatType: 'ROGUE MOBILE APP HOST (SYNTHETIC DEMO)',
+                    similarityPct: '86.0%',
+                    officialStem: 'xyzfinbank',
+                    rogueStem: 'com.fake.xyzfin.kyc (Unverified APK Host)',
+                    customerTrap: 'Simulated unofficial sideload APK page promising instant loan approval for upfront processing fee.',
+                    trapTitle: 'Fake Sideload Loan APK Trap (Sample)',
+                    trapFunnel: 'Entry Funnel: Social / messaging ad pointing to direct .apk landing portal',
+                    trapPayload: 'Payload / Exploit: Unverified Android dropper package outside official Google Play store',
+                    trapLoss: 'Direct Risk: Advance-fee fraud and SMS/contacts permission abuse (Simulated)',
+                    takedownFeasibility: 'DigitalOcean Hosting Abuse Draft Ready',
+                    takedownTitle: 'Cloud Hosting & Registrar Escalation Draft (Sample)',
+                    takedownLegal: 'IT Act 2000 Section 66D & IT Rules 2021 Rule 3(1)(d)',
+                    takedownAuthority: 'DigitalOcean Abuse Desk (abuse@digitalocean.com)',
+                    takedownSla: 'Sample Draft Only — Binary verification requires manual APK capture',
+                    hostCoop: 'DigitalOcean LLC (abuse@digitalocean.com)',
+                    hostTitle: 'VPS Origin Telemetry Mapped',
+                    hostTier: 'ISP Profile: DigitalOcean VPS · Documentation IPv4 198.51.100.77',
+                    hostAbuse: 'abuse@digitalocean.com (Sample Draft)',
+                    hostCert: 'CERT-In Section 70B & IT Act 66D Template Prepared',
+                    proofSummary: 'SYNTHETIC SAMPLE: Host targeting xyzfin instant loan brand pattern outside official bank app channels',
+                    proofTags2: [
+                        { label: 'APK Vector Pattern', class: 'red' },
+                        { label: 'Binary Pending (Accurate)', class: 'amber' },
+                        { label: 'SYNTHETIC DEMO', class: 'amber' }
+                    ],
+                    auditTrail: [
+                        { at: '2026-12-18T14:10:00Z', status: 'INVESTIGATING', operator: 'Demo Fraud Analyst', note: 'Flagged sideload loan host for APK metadata review' }
+                    ]
+                },
+                {
+                    domain: 'mail-xyzfinbank.example',
+                    status: 'LIVE',
+                    evidenceBucket: 'CONFIRMED',
+                    amount: 'HIGH',
+                    amountClass: 'amber',
+                    avatar: 'MX',
+                    avatarClass: 'avatar-amber',
+                    headline: 'Simulated External MX & SPF Spoofing Infrastructure',
+                    sub: 'Zoho Mail / External MX (192.0.2.19) · Mail Spoofing Proof',
+                    pageTitle: 'XYZ FinBank — Credit & Sanction Letter Desk',
+                    ip: '192.0.2.19',
+                    host: 'Public Cloud VPS (AS24940 Sample)',
+                    ns: 'ns1.example-dns.net, ns2.example-dns.net',
+                    ips: ['192.0.2.19'],
+                    nsList: ['ns1.example-dns.net', 'ns2.example-dns.net'],
+                    mxList: ['10 mx-relay.mail-xyzfinbank.example.'],
+                    spf: 'v=spf1 a mx ~all',
+                    dmarc: 'none',
+                    regDate: '2026-11-29',
+                    updDate: '2026-12-14',
+                    expDate: '2027-11-29',
+                    registrar: 'Dynadot Inc. (Sample Record)',
+                    rdapStatuses: ['ok'],
+                    ctCount: 1,
+                    ctNotBefore: '2026-11-29T08:40:00',
+                    ctIssuer: "Let's Encrypt (E5 Sample)",
+                    abuse: 'abuse@dynadot.com',
+                    registry: 'IANA Reserved .example (Synthetic)',
+                    vector: 'Email Spoofing / Fake Loan Sanction',
+                    threatType: 'ACTIVE MX SPOOFING RAIL (SYNTHETIC DEMO)',
+                    similarityPct: '88.4%',
+                    officialStem: 'xyzfinbank',
+                    rogueStem: 'mail-xyzfinbank',
+                    customerTrap: 'Simulated active MX & SPF mail server capable of sending forged loan approval letters into customer inboxes.',
+                    trapTitle: 'Fake Loan Sanction Email Infrastructure (Sample)',
+                    trapFunnel: 'Entry Funnel: Forged sanction PDF emails sent from unauthorised lookalike domain',
+                    trapPayload: 'Payload / Exploit: Active DNS MX + SPF record configured for primary inbox delivery',
+                    trapLoss: 'Direct Risk: Customer deception via official-looking sanction emails (Simulated)',
+                    takedownFeasibility: 'Mail Provider & Registrar Notice Prepared',
+                    takedownTitle: 'Registrar & MX Abuse Escalation Draft (Sample)',
+                    takedownLegal: 'IT Act 2000 Section 66D & IT Rules 2021 Rule 3(1)(d)',
+                    takedownAuthority: 'Dynadot Abuse Desk (abuse@dynadot.com)',
+                    takedownSla: 'Sample Draft Only — Zero automatic dispatch',
+                    hostCoop: 'Dynadot / VPS Host (abuse@dynadot.com)',
+                    hostTitle: 'MX Spoofing Evidence Sealed',
+                    hostTier: 'ISP Profile: Documentation IPv4 192.0.2.19 · Active MX Published',
+                    hostAbuse: 'abuse@dynadot.com (Sample Draft)',
+                    hostCert: 'CERT-In Section 70B Template Prepared',
+                    proofSummary: 'SYNTHETIC SAMPLE: Unofficial lookalike domain publishing active MX (mx-relay.mail-xyzfinbank.example) and SPF records',
+                    proofTags2: [
+                        { label: 'Active MX & SPF Proof', class: 'red' },
+                        { label: 'Zero Whitelist Match', class: 'amber' },
+                        { label: 'SYNTHETIC DEMO', class: 'amber' }
+                    ],
+                    auditTrail: []
+                },
+                {
+                    domain: 'xyzfin-care-portal.example',
+                    status: 'BLOCKED',
+                    evidenceBucket: 'CONFIRMED',
+                    amount: 'HELD',
+                    amountClass: 'green',
+                    avatar: 'OK',
+                    avatarClass: 'avatar-green',
+                    headline: 'Simulated Suspended Lookalike Case (Lifecycle Example)',
+                    sub: 'Delegation Suspended (serverHold · 203.0.113.105) · Closed Case',
+                    pageTitle: 'Suspended Domain Notice (Sample)',
+                    ip: '203.0.113.105',
+                    host: 'Registry serverHold (Suspended Sample)',
+                    ns: 'ns-hold.registry.example',
+                    ips: [],
+                    nsList: ['ns-hold.registry.example'],
+                    mxList: [],
+                    spf: '',
+                    dmarc: '',
+                    regDate: '2026-09-14',
+                    updDate: '2026-12-05',
+                    expDate: '2027-09-14',
+                    registrar: 'BigRock / Endurance (Sample Record)',
+                    rdapStatuses: ['serverHold', 'clientHold'],
+                    ctCount: 0,
+                    ctNotBefore: null,
+                    ctIssuer: null,
+                    abuse: 'abuse@bigrock.com',
+                    registry: 'IANA Reserved .example (Synthetic)',
+                    vector: 'Mitigated Support Impersonation',
+                    threatType: 'SUSPENDED CASE ARCHIVE (SYNTHETIC DEMO)',
+                    similarityPct: '82.1%',
+                    officialStem: 'xyzfinbank',
+                    rogueStem: 'xyzfin-care-portal',
+                    customerTrap: 'Simulated historical fake customer-care portal now placed on registry hold after officer escalation.',
+                    trapTitle: 'Mitigated Support Scam Case (Sample)',
+                    trapFunnel: 'Historical: Fake customer helpline portal reported under Sec 66D notice',
+                    trapPayload: 'Resolution: DNS resolution halted (0 active A records)',
+                    trapLoss: 'Status: Customer exposure stopped (Simulated Closed Case)',
+                    takedownFeasibility: 'Case Closed — Evidence Sealed',
+                    takedownTitle: 'Post-Suspension Audit Record (Sample)',
+                    takedownLegal: 'IT Act 2000 Section 66D Evidence Archive',
+                    takedownAuthority: 'Registrar Action Verified (serverHold)',
+                    takedownSla: 'Archived lifecycle example for CISO review',
+                    hostCoop: 'Registrar serverHold Applied',
+                    hostTitle: 'Delegation Suspended Verified',
+                    hostTier: 'ISP Profile: Inactive (0 Live A Records Resolved)',
+                    hostAbuse: 'abuse@bigrock.com (Closed Ticket Ref)',
+                    hostCert: 'CERT-In & Audit Archive Sealed',
+                    proofSummary: 'SYNTHETIC SAMPLE: Demonstrates how closed/suspended cases appear after registrar serverHold confirmation',
+                    proofTags2: [
+                        { label: 'serverHold Verified', class: 'green' },
+                        { label: 'Audit Trail Closed', class: 'green' },
+                        { label: 'SYNTHETIC DEMO', class: 'amber' }
+                    ],
+                    auditTrail: [
+                        { at: '2026-12-05T16:40:00Z', status: 'BLOCKED', operator: 'CISO Desk (Sample)', note: 'Registrar confirmed serverHold suspension — case closed' },
+                        { at: '2026-12-02T10:15:00Z', status: 'TAKEDOWN_LOGGED', operator: 'Demo Fraud Ops', note: 'Section 66D abuse notice dispatched to registrar desk' }
+                    ]
+                }
+            ];
+
+            RADAR_DB['xyz_demo'].items = demoSpecs.map(spec => ({
+                domain: spec.domain,
+                sub: spec.sub,
+                status: spec.status,
+                evidenceBucket: spec.evidenceBucket,
+                httpStatus: spec.status === 'BLOCKED' ? 0 : 200,
+                pageTitle: spec.pageTitle,
+                proofPoints: spec.proofTags2.map(t => t.label),
+                proofSummary: spec.proofSummary,
+                amount: spec.amount,
+                amountClass: spec.amountClass,
+                avatar: spec.avatar,
+                avatarClass: spec.avatarClass,
+                headline: spec.headline,
+                body: `${spec.proofSummary}. Pre-loaded with synthetic DoH, RDAP, CT SSL, and IT Act Section 66D notice formatting matching VerifyPulse RADAR output.`,
+                ip: spec.ip,
+                host: spec.host,
+                ns: spec.ns,
+                regDate: spec.regDate,
+                updDate: spec.updDate,
+                expDate: spec.expDate,
+                abuse: spec.abuse,
+                registry: spec.registry,
+                vector: spec.vector,
+                threatType: spec.threatType,
+                similarityPct: spec.similarityPct,
+                similarityLabel: 'SYNTHETIC DEMO SCORE',
+                officialStem: spec.officialStem,
+                rogueStem: spec.rogueStem,
+                charAnalysis: `Edit distance vs '${spec.officialStem}' evaluated cleanly on RFC 2606 .example demo host.`,
+                proofTitle2: `Synthetic Demo Proof · ${spec.domain}`,
+                proofDesc2: spec.proofSummary,
+                proofTags2: spec.proofTags2,
+                hostAsn: spec.host,
+                customerTrap: spec.customerTrap,
+                trapTitle: spec.trapTitle,
+                trapFunnel: spec.trapFunnel,
+                trapPayload: spec.trapPayload,
+                trapLoss: spec.trapLoss,
+                takedownFeasibility: spec.takedownFeasibility,
+                takedownTitle: spec.takedownTitle,
+                takedownLegal: spec.takedownLegal,
+                takedownAuthority: spec.takedownAuthority,
+                takedownSla: spec.takedownSla,
+                hostCoop: spec.hostCoop,
+                hostTitle: spec.hostTitle,
+                hostTier: spec.hostTier,
+                hostAbuse: spec.hostAbuse,
+                hostCert: spec.hostCert,
+                auditTrail: spec.auditTrail,
+                notice: `[SYNTHETIC SAMPLE NOTICE — DO NOT DISPATCH TO LIVE DESKS]\n\nDRAFT NOTICE UNDER IT ACT 2000 SECTION 66D & IT RULES 2021 RULE 3(1)(d)\n\nTo: ${spec.abuse}\nSuspect Target (Sample): ${spec.domain}\nProtected Sample Entity: XYZ National FinBank Ltd. (xyzfinbank.example)\nSample IP / Host: ${spec.ip} (${spec.host})\nBasis: Unauthorised lookalike brand impersonation indicator (VerifyPulse RADAR Synthetic Demo).`
+            }));
+
+            demoSpecs.forEach(spec => {
+                liveReconCache.set(spec.domain, buildSyntheticReconRecord(spec));
+            });
+        }
+
+        function enterDemoMode() {
+            seedDemoXyzDataset();
+            vpAccessSession = {
+                role: 'DEMO',
+                tenantId: 'xyz_demo',
+                tenantName: 'XYZ National FinBank Ltd. (Sample Demo)',
+                officerRole: 'Sample Demo Evaluator',
+                locked: true,
+                keyId: 'demo_sandbox'
+            };
+            try {
+                sessionStorage.removeItem('vp_staging_api_key');
+                sessionStorage.removeItem('vp_staging_key_id');
+                sessionStorage.setItem('vp_access_mode', 'DEMO');
+                sessionStorage.setItem('vp_access_profile', JSON.stringify(vpAccessSession));
+            } catch (e) {}
+
+            unlockDashboardWorkspace('xyz_demo', true);
+            showToast('Synthetic Demo Active: XYZ National FinBank Ltd. (Zero real institution data).');
+        }
+
+        function exitDemoToOnboarding() {
+            vpAccessSession = { role: 'NONE', tenantId: null, tenantName: null, officerRole: null, locked: false, keyId: null };
+            try {
+                sessionStorage.removeItem('vp_access_mode');
+                sessionStorage.removeItem('vp_access_profile');
+            } catch (e) {}
+            const shell = document.getElementById('appLayoutShell');
+            const overlay = document.getElementById('vpGatewayOverlay');
+            if (shell) shell.style.display = 'none';
+            if (overlay) {
+                overlay.style.display = 'flex';
+                overlay.classList.remove('is-dismissed');
+            }
             openGuestOnboardingOrActiveTimer();
+        }
+
+        function enterGuestMode() {
+            enterDemoMode();
         }
 
         async function submitAuthorityKey() {
@@ -10938,7 +11501,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
         }
 
         async function escalateReviewDomain(dom) {
-            if (!dom) return;
+            if (isGuestSandbox() || !dom) return;
             const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
             let operatorName = 'Security Operations';
             try { operatorName = (sessionStorage.getItem('vp_operator_name') || '').trim() || 'Security Operations'; } catch (e) {}
@@ -10964,7 +11527,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
         }
 
         async function dismissUnrelatedDomain(dom) {
-            if (!dom) return;
+            if (isGuestSandbox() || !dom) return;
             const targetBank = isLockedTenant() ? vpAccessSession.tenantId : (activeBrand || 'navi');
             let operatorName = 'Security Operations';
             try { operatorName = (sessionStorage.getItem('vp_operator_name') || '').trim() || 'Security Operations'; } catch (e) {}
@@ -11024,6 +11587,10 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 vpAccessSession = savedProfile;
                 const bootBrand = (savedProfile.tenantId && savedProfile.tenantId !== '*') ? savedProfile.tenantId : 'navi';
                 unlockDashboardWorkspace(bootBrand, false);
+                return;
+            }
+            if (savedMode === 'DEMO') {
+                enterDemoMode();
                 return;
             }
             if (savedMode === 'GUEST') {

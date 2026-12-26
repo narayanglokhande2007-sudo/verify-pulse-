@@ -453,6 +453,24 @@ async function runSuite() {
     }
     passed += 3;
 
+    // 10. VerifyPulse Synthetic Demo Mode Safety & RFC 2606 Parity Contracts
+    const fsDemo = await import('node:fs');
+    const pathDemo = await import('node:path');
+    const indexHtml = fsDemo.readFileSync(pathDemo.resolve(process.cwd(), 'index.html'), 'utf8');
+    const stagingHtml = fsDemo.readFileSync(pathDemo.resolve(process.cwd(), 'radar-lab-staging.html'), 'utf8');
+    assert.equal(indexHtml, stagingHtml, 'index.html must remain byte-synced with radar-lab-staging.html');
+    assert.ok(stagingHtml.includes('id="btnFrontHeroDemo"') && stagingHtml.includes('id="btnGatewayStageDemo"'), 'Both Hero and Stage 1 Demo buttons must be present');
+    assert.ok(stagingHtml.includes('id="btnDemoRequestAccess"') && stagingHtml.includes('exitDemoToOnboarding()'), 'Demo top conversion CTA must route cleanly to Officer Onboarding');
+    assert.ok(stagingHtml.includes('xyzfinbank-kyc-verify.example') && stagingHtml.includes('xyzfin-instantloan-app.example') && stagingHtml.includes('mail-xyzfinbank.example') && stagingHtml.includes('xyzfin-care-portal.example'), 'Demo dataset must use only RFC 2606 .example domains');
+    assert.ok(stagingHtml.includes("vpAccessSession.role === 'GUEST' || vpAccessSession.role === 'DEMO'"), 'isGuestSandbox must isolate DEMO mode cleanly from live backend calls');
+    assert.ok(stagingHtml.includes("unlockDashboardWorkspace('xyz_demo', true)"), 'enterDemoMode must launch strictly xyz_demo with skipServerScan = true');
+    const seedStart = stagingHtml.indexOf('function seedDemoXyzDataset()');
+    const seedEnd = stagingHtml.indexOf('function enterDemoMode()');
+    assert.ok(seedStart > -1 && seedEnd > seedStart, 'seedDemoXyzDataset bounds must exist');
+    const seedSlice = stagingHtml.slice(seedStart, seedEnd);
+    assert.equal(/\.(in|com)\b/i.test(seedSlice.replace(/abuse@[a-z0-9.-]+/gi, '').replace(/cloudflare\.com|digitalocean\.com|example-dns\.net/gi, '')), false, 'Demo targets inside seedDemoXyzDataset must not use real .in/.com bank domains');
+    passed += 2;
+
     console.log(`ALL ${passed} V3 ZERO-FALSE-POSITIVE SUITE CHECKS PASSED`);
 }
 
