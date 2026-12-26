@@ -4,12 +4,14 @@ import {
     PAAS_PLATFORM_SUFFIXES,
     buildPaaSSubdomainCandidates,
     isPaaSDefaultNotFound,
+    extractBrandRoots,
     discoverRealBrandThreatsDetailed,
     isBrandMatch,
     enrichThreatsWithLiveProof,
     applyWatchdogSnapshots,
     handleManualEvidenceEndpoint,
-    handleVisualInspectEndpoint
+    handleVisualInspectEndpoint,
+    getBrandThreats
 } from '../api/brand_protection_api.js';
 
 function jsonResponse(obj, status = 200) {
@@ -351,6 +353,105 @@ async function runSuite() {
         globalThis.fetch = origFetch3;
     }
     passed += 2;
+
+    // 9. Anti-Collision Firewall v3.1 (58 Patterns, Short-Word Stop Guard, Crypto/CJK Quarantine, Zero Hardcoded IP)
+    assert.equal(INDIA_BFSI_DOMAIN_PATTERNS.length, 58, 'Pattern catalog must match documented 58 India BFSI patterns');
+    const ybRoots = extractBrandRoots('yes-bank');
+    assert.ok(ybRoots.includes('yesbank') && !ybRoots.includes('yes'), `yes-bank must resolve to yesbank without generic 'yes': ${JSON.stringify(ybRoots)}`);
+    const fedRoots = extractBrandRoots('federal bank');
+    assert.ok(fedRoots.includes('federalbank') && !fedRoots.includes('federal'), `federal bank must not emit bare 'federal': ${JSON.stringify(fedRoots)}`);
+
+    const v31Doh = {
+        'navi.com:A': [{ type: 1, data: '172.64.153.165' }],
+        'navi.com:NS': [{ type: 2, data: 'rustam.ns.cloudflare.com.' }],
+        'yesbank.in:A': [{ type: 1, data: '23.61.202.73' }],
+        'yesbank.in:NS': [{ type: 2, data: 'ns1.yes.bank.in.' }],
+        'navi-app.vercel.app:A': [{ type: 1, data: '76.76.21.21' }],
+        'navi-app.vercel.app:NS': [{ type: 2, data: 'ns1.vercel-dns.com.' }],
+        'navi-app.vercel.app:MX': [],
+        'navi-app.vercel.app:TXT': [],
+        'navi-app.pages.dev:NS': [{ type: 2, data: 'drew.ns.cloudflare.com.' }],
+        'navi-app.pages.dev:MX': [],
+        'navi-app.pages.dev:TXT': [],
+        'navicredit.com:NS': [{ type: 2, data: 'ns4.xserver.jp.' }],
+        'navicredit.com:MX': [{ type: 15, data: '0 navicredit.com.' }],
+        'navicredit.com:TXT': [{ type: 16, data: '"v=spf1 ~all"' }],
+        'naviapp.in:NS': [{ type: 2, data: 'ns35.domaincontrol.com.' }],
+        'naviapp.in:MX': [{ type: 15, data: '10 mx.zoho.in.' }],
+        'naviapp.in:TXT': [{ type: 16, data: '"v=spf1 include:zohomail.in ~all"' }],
+        'yesloans.in:NS': [{ type: 2, data: 'ns1.vercel-dns.com.' }],
+        'yesloans.in:MX': [],
+        'yesloans.in:TXT': []
+    };
+    const origFetch4 = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+        const u = String(url);
+        if (u.startsWith('https://dns.google/resolve?')) {
+            const p = new URL(u);
+            const name = p.searchParams.get('name')?.toLowerCase();
+            const type = p.searchParams.get('type')?.toUpperCase();
+            if (type === 'A' && name === 'yesbankloan.xyz') {
+                return jsonResponse({ Status: 0, Answer: [{ type: 1, data: '104.21.9.9' }] });
+            }
+            return jsonResponse({ Answer: v31Doh[`${name}:${type}`] || [] });
+        }
+        if (u.startsWith('https://crt.sh/')) return jsonResponse([]);
+        if (u === 'https://navi-app.vercel.app/') {
+            return htmlResponse('<html><title>NAVI</title><body>NAVI Lending Market Swap Connect Wallet SUI Market Audited by OtterSec, Movebit</body></html>', 200);
+        }
+        if (u === 'https://navi-app.pages.dev/') {
+            return htmlResponse('<html><title>Navi Elite</title><body>Navi Elite デモ 案内中 200m GPS VICS 高速道路</body></html>', 200);
+        }
+        if (u === 'https://yesloans.in/') {
+            return htmlResponse('<html><title>#1 India Leading AI-Powered Lending Platform</title><body>Personal Loan Business Loan 100+ Lenders</body></html>', 200);
+        }
+        if (u === 'https://naviapp.in/') {
+            return htmlResponse('<html><body>DEPLOYMENT_NOT_FOUND</body></html>', 404);
+        }
+        return htmlResponse('', 404);
+    };
+    try {
+        const naviAudit = [
+            { domain: 'navi-app.vercel.app', ip: 'PaaS Edge (HTTP Live)', source: 'PaaS' },
+            { domain: 'navi-app.pages.dev', ip: 'PaaS Edge (HTTP Live)', source: 'PaaS' },
+            { domain: 'navicredit.com', ip: '103.3.2.7', source: 'Google DoH' },
+            { domain: 'naviapp.in', ip: '216.198.79.1', source: 'Google DoH' }
+        ];
+        await enrichThreatsWithLiveProof(naviAudit, 'navi', ['navi'], []);
+        const nMap = Object.fromEntries(naviAudit.map(x => [x.domain, x]));
+        assert.equal(nMap['navi-app.vercel.app'].evidence_bucket, 'REVIEW', 'Crypto Web3 NAVI Protocol must be quarantined into REVIEW');
+        assert.equal(nMap['navi-app.vercel.app'].vector_type, 'PHISHING_DOMAIN');
+        assert.equal(nMap['navi-app.pages.dev'].evidence_bucket, 'REVIEW', 'Japanese GPS Navi Elite must be quarantined into REVIEW');
+        assert.equal(nMap['navicredit.com'].evidence_bucket, 'REVIEW', 'Foreign xserver.jp MX-only domain must stay REVIEW');
+        assert.equal(nMap['naviapp.in'].evidence_bucket, 'CONFIRMED', 'Indian .in + mx.zoho.in must stay CONFIRMED');
+        assert.equal(nMap['naviapp.in'].vector_type, 'PHISHING_DOMAIN', 'Web 404 + MX domain without .apk must be PHISHING_DOMAIN');
+
+        const yesAudit = [{ domain: 'yesloans.in', ip: '64.29.17.1', source: 'Google DoH' }];
+        await enrichThreatsWithLiveProof(yesAudit, 'yesbank', ['yesbank', 'yes-bank'], []);
+        assert.equal(yesAudit[0].evidence_bucket, 'REVIEW', 'Unrelated loan aggregator without yesbank brand mention must NOT be CONFIRMED');
+
+        const fullPatternScan = await discoverRealBrandThreatsDetailed('yes-bank');
+        assert.equal(fullPatternScan.scan_health.channels.google_doh.checked, 58, 'All 58 DoH patterns must run without slicing at 32');
+
+        const thRes = mockRes();
+        await getBrandThreats({ method: 'GET', query: { bank_id: 'yesbank' }, headers: {} }, thRes);
+        assert.equal(thRes.result.statusCode, 200);
+        const serialized = JSON.stringify(thRes.result.body);
+        assert.equal(serialized.includes('104.21.48.91'), false, '/threats endpoint must NEVER emit hardcoded fallback IP 104.21.48.91');
+
+        const rCryptoVis = mockRes();
+        await handleVisualInspectEndpoint({
+            method: 'POST',
+            headers: {},
+            _b2bAuth: { isAuthenticated: true, isAdmin: true, boundTenant: '*' },
+            body: { domain: 'navi-app.vercel.app', brand: 'navi' }
+        }, rCryptoVis);
+        assert.equal(rCryptoVis.result.statusCode, 200);
+        assert.equal(rCryptoVis.result.body.verdict, 'CONFIRMED_SAFE_UNRELATED', 'Visual inspect must classify crypto collision as CONFIRMED_SAFE_UNRELATED');
+    } finally {
+        globalThis.fetch = origFetch4;
+    }
+    passed += 3;
 
     console.log(`ALL ${passed} V3 ZERO-FALSE-POSITIVE SUITE CHECKS PASSED`);
 }

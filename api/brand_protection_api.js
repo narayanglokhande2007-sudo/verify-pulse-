@@ -35,6 +35,12 @@ export function sanitizeBrandId(raw) {
 // GOOGLE-GRADE ENTITY RESOLUTION & FUZZY MATCHING HELPERS
 // ============================================================================
 
+const GENERIC_DICTIONARY_STOP_TOKENS = new Set([
+    'yes', 'bank', 'state', 'union', 'federal', 'home', 'city', 'south',
+    'indian', 'central', 'national', 'united', 'trust', 'first', 'standard',
+    'general', 'public', 'global', 'capital', 'credit', 'finance', 'pay', 'cash'
+]);
+
 export function extractBrandRoots(raw) {
     if (!raw || typeof raw !== 'string') return [];
     const stripped = raw.trim().replace(/^([0-9]+|[#*])\s*[-.)]\s*/, '');
@@ -43,24 +49,30 @@ export function extractBrandRoots(raw) {
     if (!cleanFull || cleanFull.length < 2) return [];
 
     const roots = new Set();
+    let canonicalMatched = false;
 
-    // Map common multi-word Indian BFSI aliases & legal entities
-    if (/state\s*bank|sbi|yono/i.test(trimmed)) roots.add('sbi');
-    if (/krazy\s*bee|kredit\s*bee/i.test(trimmed)) { roots.add('kreditbee'); roots.add('krazybee'); }
-    if (/bhanix|cashe/i.test(trimmed)) { roots.add('cashe'); roots.add('bhanix'); }
-    if (/finc\s*friends|rupee\s*redee/i.test(trimmed)) roots.add('rupeeredee');
-    if (/fed\s*fina|fed\s*bank/i.test(trimmed)) { roots.add('fedbank'); roots.add('fedfina'); }
-    if (/capri/i.test(trimmed)) { roots.add('capri'); roots.add('capri-global'); }
-    if (/bajaj/i.test(trimmed)) roots.add('bajaj');
-    if (/navi/i.test(trimmed)) roots.add('navi');
-    if (/mpokket|pocket/i.test(trimmed)) roots.add('mpokket');
-    if (/onemi|kissht|ring\s*pay/i.test(trimmed)) roots.add('kissht');
-    if (/dmi/i.test(trimmed)) roots.add('dmi');
-    if (/rbl/i.test(trimmed)) roots.add('rbl');
-    if (/hdfc/i.test(trimmed)) roots.add('hdfc');
-    if (/icici/i.test(trimmed)) roots.add('icici');
-    if (/axis/i.test(trimmed)) roots.add('axis');
-    if (/paytm/i.test(trimmed)) roots.add('paytm');
+    // Map common multi-word Indian BFSI aliases & legal entities BEFORE generic pruning
+    if (/state\s*bank|sbi|yono/i.test(trimmed)) { roots.add('sbi'); canonicalMatched = true; }
+    if (/yes\s*-?\s*bank|ybl/i.test(trimmed)) { roots.add('yesbank'); canonicalMatched = true; }
+    if (/krazy\s*bee|kredit\s*bee/i.test(trimmed)) { roots.add('kreditbee'); roots.add('krazybee'); canonicalMatched = true; }
+    if (/bhanix|cashe/i.test(trimmed)) { roots.add('cashe'); roots.add('bhanix'); canonicalMatched = true; }
+    if (/finc\s*friends|rupee\s*redee/i.test(trimmed)) { roots.add('rupeeredee'); canonicalMatched = true; }
+    if (/fed\s*fina|fed\s*bank/i.test(trimmed)) { roots.add('fedbank'); roots.add('fedfina'); canonicalMatched = true; }
+    if (/federal\s*-?\s*bank/i.test(trimmed)) { roots.add('federalbank'); canonicalMatched = true; }
+    if (/union\s*-?\s*bank/i.test(trimmed)) { roots.add('unionbank'); canonicalMatched = true; }
+    if (/home\s*-?\s*credit/i.test(trimmed)) { roots.add('homecredit'); canonicalMatched = true; }
+    if (/idfc/i.test(trimmed)) { roots.add('idfc'); canonicalMatched = true; }
+    if (/capri/i.test(trimmed)) { roots.add('capri'); roots.add('capri-global'); canonicalMatched = true; }
+    if (/bajaj/i.test(trimmed)) { roots.add('bajaj'); canonicalMatched = true; }
+    if (/navi/i.test(trimmed)) { roots.add('navi'); canonicalMatched = true; }
+    if (/mpokket|pocket/i.test(trimmed)) { roots.add('mpokket'); canonicalMatched = true; }
+    if (/onemi|kissht|ring\s*pay/i.test(trimmed)) { roots.add('kissht'); canonicalMatched = true; }
+    if (/dmi/i.test(trimmed)) { roots.add('dmi'); canonicalMatched = true; }
+    if (/rbl/i.test(trimmed)) { roots.add('rbl'); canonicalMatched = true; }
+    if (/hdfc/i.test(trimmed)) { roots.add('hdfc'); canonicalMatched = true; }
+    if (/icici/i.test(trimmed)) { roots.add('icici'); canonicalMatched = true; }
+    if (/axis/i.test(trimmed)) { roots.add('axis'); canonicalMatched = true; }
+    if (/paytm/i.test(trimmed)) { roots.add('paytm'); canonicalMatched = true; }
 
     // Universal corporate suffix & entity designator pruning
     const corporateSuffixRegex = /\b(pvt|private|ltd|limited|llp|holdings?|corporation|corp|capital|securities|finserv|finances?|financial|services?|service|banks?|banking|payments?|microfinance|credit|loans?|tech|technolog(y|ies)|group|co|company|enterprises?|india|division|solutions?|sachin|bansal|ki)\b/gi;
@@ -69,12 +81,18 @@ export function extractBrandRoots(raw) {
     const pruned = normalizedWords.replace(corporateSuffixRegex, ' ').replace(/\s+/g, ' ').trim();
     if (pruned.length >= 2) {
         const prunedSlug = pruned.replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '');
-        if (prunedSlug.length >= 2) roots.add(prunedSlug);
+        if (prunedSlug.length >= 2 && !(canonicalMatched && GENERIC_DICTIONARY_STOP_TOKENS.has(prunedSlug))) {
+            roots.add(prunedSlug);
+        }
         const firstToken = pruned.split(' ')[0].replace(/[^a-z0-9_-]/g, '');
-        if (firstToken.length >= 2) roots.add(firstToken);
+        if (firstToken.length >= 2 && !(canonicalMatched && GENERIC_DICTIONARY_STOP_TOKENS.has(firstToken))) {
+            roots.add(firstToken);
+        }
     }
 
-    roots.add(cleanFull);
+    if (!(canonicalMatched && GENERIC_DICTIONARY_STOP_TOKENS.has(cleanFull))) {
+        roots.add(cleanFull);
+    }
     return Array.from(roots);
 }
 
@@ -264,7 +282,7 @@ export function isBrandMatch(url, slug) {
 
 export function classifyVectorType(urlOrDomain, path = '') {
     const combined = `${urlOrDomain || ''} ${path || ''}`.toLowerCase();
-    if (combined.includes('.apk') || combined.includes('/apk') || combined.includes('download.apk') || combined.includes('app.apk') || combined.includes('-app.xyz') || combined.includes('mobile-app')) {
+    if (/\.apk(?:$|[/?#\s])|\/apk(?:$|[/?#\s])|download\.apk|app\.apk/i.test(combined)) {
         return 'ROGUE_APK';
     }
     return 'PHISHING_DOMAIN';
@@ -439,6 +457,11 @@ const DESKTOP_CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit
 const MOBILE_ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const LURE_REGEX = /\b(loan|instant loan|personal loan|kyc|yono|credit card|apply now|disbursal|otp|aadhaar|pan card|download apk|netbanking|verify account|rbi|nbfc|cibil|ifsc)\b/i;
 const FOREIGN_LENDER_REGEX = /student loan refinance|federal student|social security number|\bfdic\b|401k/i;
+const CRYPTO_WEB3_COLLISION_REGEX = /\b(connect wallet|sui market|uniswap|defi|web3|airdrop|tokenomics|ottersec|movebit|solana|ethereum|nft mint|metamask|staking pool|liquidity pool)\b/i;
+const NON_INDIAN_SCRIPT_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff]/;
+const INDIAN_BFSI_CONTEXT_REGEX = /\b(inr|₹|rbi|nbfc|aadhaar|pan card|ifsc|cibil|neft|imps|rtgs|upi|npci|sebi|irdai|india|\+91)\b/i;
+const FOREIGN_HOST_NS_PATTERNS = ['xserver.jp', 'sakura.ne.jp', 'onamae.com', 'ui-dns.', '1and1', 'strato.de', 'ovh.net', 'hetzner.'];
+const FINANCE_DOMAIN_TOKEN_REGEX = /(?:loan|loans|finance|finserv|credit|kyc|bank|banking|pay|verify|app|apk|login|update)/i;
 const SENSITIVE_FORM_REGEX = /<input[^>]+type=["']?(password|tel)|enter otp|aadhaar|pan number/i;
 const PARKED_HTML_REGEX = /domain is for sale|buy this domain|hugedomains|afternic|sedo domain|dan\.com|parkingcrew|domain parked|parked free|courtesy of godaddy/i;
 
@@ -515,11 +538,14 @@ export async function passiveHttpInspect(domain, opts = {}) {
     }
 }
 
-async function probeMobileAndApkCloaking(domain, slugs) {
+async function probeMobileAndApkCloaking(domain, slugs, opts = {}) {
+    const skipMobileRoot = Boolean(opts.skipMobileRoot);
     const [mobileProbe, apkHead, downloadHead] = await Promise.all([
-        passiveHttpInspect(domain, { path: '/', method: 'GET', userAgent: MOBILE_ANDROID_UA, timeoutMs: 2400 }),
-        passiveHttpInspect(domain, { path: '/app.apk', method: 'HEAD', userAgent: MOBILE_ANDROID_UA, timeoutMs: 1800 }),
-        passiveHttpInspect(domain, { path: '/download', method: 'HEAD', userAgent: MOBILE_ANDROID_UA, timeoutMs: 1800 })
+        skipMobileRoot
+            ? Promise.resolve({ ok: false, httpCode: 0 })
+            : passiveHttpInspect(domain, { path: '/', method: 'GET', userAgent: MOBILE_ANDROID_UA, timeoutMs: 1700 }),
+        passiveHttpInspect(domain, { path: '/app.apk', method: 'HEAD', userAgent: MOBILE_ANDROID_UA, timeoutMs: 1400 }),
+        passiveHttpInspect(domain, { path: '/download', method: 'HEAD', userAgent: MOBILE_ANDROID_UA, timeoutMs: 1400 })
     ]);
 
     if (isApkResponseMatch(apkHead)) {
@@ -566,6 +592,9 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
         if (!dom || dom.includes('/')) {
             it.evidence_bucket = it.evidence_bucket || 'REVIEW';
             return;
+        }
+        if (!it.vector_type) {
+            it.vector_type = classifyVectorType(dom, '');
         }
         if (String(it.source || '').startsWith('Analyst')) {
             it.evidence_bucket = 'CONFIRMED';
@@ -666,24 +695,52 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
 
         const hasBrandMention = slugs.some(s => s && s.length >= 2 && lowerText.includes(s.toLowerCase()));
         const hasIndiaLure = LURE_REGEX.test(lowerText);
-        const hasForeignLender = FOREIGN_LENDER_REGEX.test(lowerText);
         const hasSensitiveForm = SENSITIVE_FORM_REGEX.test(lowerText);
+        const hasIndiaContext = INDIAN_BFSI_CONTEXT_REGEX.test(lowerText);
+        const hasForeignLender = FOREIGN_LENDER_REGEX.test(lowerText);
+        const isCryptoWeb3Collision = CRYPTO_WEB3_COLLISION_REGEX.test(lowerText) && !hasIndiaContext;
+        const isNonIndianScriptCollision = NON_INDIAN_SCRIPT_REGEX.test(lowerText) && !hasIndiaContext;
+        const isForeignHostNs = nsList.some(n => FOREIGN_HOST_NS_PATTERNS.some(p => n.includes(p)));
 
-        if (httpCode >= 200 && httpCode < 300 && (hasBrandMention || hasIndiaLure || hasSensitiveForm) && !hasForeignLender) {
+        if (httpCode >= 200 && httpCode < 300 && (hasForeignLender || isCryptoWeb3Collision || isNonIndianScriptCollision)) {
+            it.evidence_bucket = 'REVIEW';
+            it.confidence_score = 0.54;
+            it.vector_type = 'PHISHING_DOMAIN';
             if (pageTitle) proofPoints.push(`Live Title: "${pageTitle}"`);
-            if (hasBrandMention) proofPoints.push(`Live HTML mentions '${primarySlug}' brand keywords`);
+            proofPoints.push(
+                isCryptoWeb3Collision
+                    ? 'Web3 / Crypto DeFi Brand Collision (Non-Indian BFSI Entity)'
+                    : (isNonIndianScriptCollision
+                        ? 'Foreign-Language Site Collision Without Indian Banking Cues'
+                        : 'Foreign Student/Consumer Lender Collision (Non-Indian Brand)')
+            );
+            it.proof_points = proofPoints;
+            it.proof_summary = pageTitle ? `Non-Indian / Sector Collision ("${pageTitle}") — Excluded from Confirmed` : 'Third-Party / Foreign Brand Collision — Review Required';
+            return;
+        }
+
+        if (httpCode >= 200 && httpCode < 300 && hasBrandMention && (hasIndiaLure || hasSensitiveForm)) {
+            const offersApkBinary = /\.apk\b|download\s+apk/i.test(lowerText);
+            if (offersApkBinary) {
+                it.vector_type = 'ROGUE_APK';
+                proofPoints.push('Direct Android APK Download / Dropper Reference Detected');
+            } else if (it.vector_type === 'ROGUE_APK') {
+                it.vector_type = 'PHISHING_DOMAIN';
+            }
+            if (pageTitle) proofPoints.push(`Live Title: "${pageTitle}"`);
+            proofPoints.push(`Live HTML mentions '${primarySlug}' brand keywords`);
             if (hasIndiaLure) proofPoints.push('Indian Financial / KYC / Loan Lure Content Detected');
             if (hasSensitiveForm) proofPoints.push('Credential / Sensitive Input Form Detected');
             it.evidence_bucket = 'CONFIRMED';
-            it.confidence_score = (hasBrandMention && (hasIndiaLure || hasSensitiveForm)) ? 0.92 : 0.86;
+            it.confidence_score = (hasIndiaLure && hasSensitiveForm) ? 0.94 : 0.92;
             it.proof_points = proofPoints;
             it.proof_summary = pageTitle ? `Live Page Proof ("${pageTitle}")` : 'Live Brand & Lure Text Detected';
             return;
         }
 
         // Dual Desktop + Mobile UA Cloaking & Hidden APK Path Check (/app.apk, /download)
-        if (!hasForeignLender && (httpCode === 0 || httpCode === 403 || httpCode === 404 || httpCode === 503 || (httpCode >= 200 && httpCode < 300))) {
-            const cloakRes = await probeMobileAndApkCloaking(dom, slugs);
+        if (!hasForeignLender && !isCryptoWeb3Collision && !isNonIndianScriptCollision && (httpCode === 0 || httpCode === 403 || httpCode === 404 || httpCode === 503 || (httpCode >= 200 && httpCode < 300))) {
+            const cloakRes = await probeMobileAndApkCloaking(dom, slugs, { skipMobileRoot: hasActiveMail && httpCode === 404 });
             if (cloakRes.detected) {
                 proofPoints.push(cloakRes.detail);
                 if (cloakRes.pageTitle) proofPoints.push(`Mobile Title: "${cloakRes.pageTitle}"`);
@@ -701,17 +758,33 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
         }
 
         if (hasActiveMail) {
-            it.evidence_bucket = 'CONFIRMED';
-            it.confidence_score = 0.90;
-            it.proof_points = proofPoints;
+            const isIndiaNexus = dom.endsWith('.in') || dom.endsWith('.co.in') || mxList.some(m => m.includes('.in.') || m.endsWith('.in'));
+            const hasExplicitFinDomToken = FINANCE_DOMAIN_TOKEN_REGEX.test(dom) && !dom.includes('care');
+            const isStrongBrandStem = primarySlug.length >= 5 || slugs.some(s => s.length >= 6);
             const mxShort = mxList[0].replace(/^\d+\s+/, '').replace(/\.$/, '');
-            it.proof_summary = `Active Unauthorized Mail Setup (${mxShort} + SPF)${httpCode === 404 ? ' · Web 404' : ''}`;
+            if (!isForeignHostNs && (isIndiaNexus || isStrongBrandStem) && (hasExplicitFinDomToken || isStrongBrandStem)) {
+                it.evidence_bucket = 'CONFIRMED';
+                it.confidence_score = 0.90;
+                if (!it.vector_type || (it.vector_type === 'ROGUE_APK' && !/\.apk($|[/?#])/i.test(dom))) {
+                    it.vector_type = 'PHISHING_DOMAIN';
+                }
+                it.proof_points = proofPoints;
+                it.proof_summary = `Active Unauthorized Mail Setup (${mxShort} + SPF)${httpCode === 404 ? ' · Web 404' : ''}`;
+                return;
+            }
+            it.evidence_bucket = 'REVIEW';
+            it.confidence_score = 0.68;
+            if (it.vector_type === 'ROGUE_APK') it.vector_type = 'PHISHING_DOMAIN';
+            proofPoints.push(`Active MX/SPF (${mxShort}) Without Verified Bank Lure Content${isForeignHostNs ? ' (Foreign Host NS)' : ''}`);
+            it.proof_points = proofPoints;
+            it.proof_summary = `Unverified MX Active (${mxShort}) · Confirm Ownership Before Escalation`;
             return;
         }
 
         if (/\.apk($|[/?#])/i.test(dom)) {
             proofPoints.push('Direct APK File Endpoint Flagged');
             it.evidence_bucket = 'CONFIRMED';
+            it.vector_type = 'ROGUE_APK';
             it.confidence_score = 0.90;
             it.proof_points = proofPoints;
             it.proof_summary = 'Direct .APK Endpoint';
@@ -719,6 +792,7 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
         }
 
         it.evidence_bucket = 'REVIEW';
+        if (it.vector_type === 'ROGUE_APK') it.vector_type = 'PHISHING_DOMAIN';
         if (httpCode === 403 || httpCode === 503 || httpCode === 429) {
             it.confidence_score = 0.68;
             proofPoints.push(`Content Gated (HTTP ${httpCode} / Anti-Bot Protection) — Manual Browser Check Required`);
@@ -728,8 +802,8 @@ export async function enrichThreatsWithLiveProof(items, primarySlug, slugs, cust
             proofPoints.push('Web Server Returned HTTP 404 (No Active Impersonation Page Found)');
             it.proof_summary = 'HTTP 404 Returned · No Active Brand Page';
         } else if (httpCode >= 200 && httpCode < 300) {
-            it.confidence_score = 0.58;
-            proofPoints.push(pageTitle ? `Live Page Title: "${pageTitle}" (No Indian Bank Impersonation Found)` : 'No Bank Impersonation Content Found');
+            it.confidence_score = (hasIndiaLure && !hasBrandMention) ? 0.65 : 0.58;
+            proofPoints.push(pageTitle ? `Live Page Title: "${pageTitle}" (No '${primarySlug}' Bank Impersonation Found)` : 'No Bank Impersonation Content Found');
             it.proof_summary = pageTitle ? `Third-Party / Unrelated Site ("${pageTitle}") — Review Required` : 'No Fraud Text Found on Page — Review Required';
         } else {
             it.confidence_score = 0.62;
@@ -777,7 +851,7 @@ export function isOfficialBrandAsset(domain, slugs = [], customWhitelist = []) {
     });
 }
 
-// 25 Common India BFSI Phishing & Lookalike Patterns
+// 58 Common India BFSI Phishing & Lookalike Patterns
 export const INDIA_BFSI_DOMAIN_PATTERNS = [
     (s) => `${s}loan.in`,
     (s) => `${s}loan.com`,
@@ -951,7 +1025,7 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
         health.local_feed = { status: 'ERROR', count: 0, detail: err?.message || 'Feed read failed' };
     }
 
-    // 2. Live DNS-over-HTTPS Check Across 25 India BFSI Scam Patterns
+    // Run Channels 2 (58 DoH Patterns), 2b (PaaS Subdomains), & 3 (SSL CT Logs) in parallel to stay within serverless budget
     const highRiskVariants = [];
     for (const slug of candidateSlugs) {
         if (!slug || slug.length < 2) continue;
@@ -959,198 +1033,250 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
             highRiskVariants.push(fn(slug));
         }
     }
-    const uniqueVariants = Array.from(new Set(highRiskVariants)).slice(0, 32);
+    const uniqueVariants = Array.from(new Set(highRiskVariants)).slice(0, INDIA_BFSI_DOMAIN_PATTERNS.length);
     health.google_doh.checked = uniqueVariants.length;
 
-    await Promise.all(uniqueVariants.map(async (domain) => {
-        if (seenDomains.has(domain) || isOfficialBrandAsset(domain, candidateSlugs, activeWhitelist)) {
-            if (isOfficialBrandAsset(domain, candidateSlugs, activeWhitelist)) officialSet.add(domain);
-            health.google_doh.succeeded += 1;
-            return;
-        }
-        const dnsRes = await resolveDohRecord(domain, 1800);
-        if (!dnsRes.ok) {
-            health.google_doh.failed += 1;
-            return;
-        }
-        health.google_doh.succeeded += 1;
-        if (dnsRes.active && dnsRes.ip) {
-            seenDomains.add(domain);
-            health.google_doh.hits += 1;
-            const isApk = domain.includes('app') || domain.includes('.apk');
-            const vectorType = isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN';
-            results.push({
-                id: results.length + 1,
-                domain,
-                bank_brand: primarySlug,
-                vector_type: vectorType,
-                detection_date: now.toISOString(),
-                status: 'detected',
-                confidence_score: 0.88,
-                visual_match: 0,
-                behavioral_risk: isApk ? 'Live Resolving Mobile App Host' : 'Live Resolving Lookalike Domain',
-                ip_address: dnsRes.ip,
-                hosting_provider: 'Public DNS Resolved Host',
-                alert_sent: 1,
-                takedown_requested: 0,
-                source: 'Live DNS-over-HTTPS Recon'
-            });
-        }
-    }));
-
-    if (health.google_doh.checked > 0 && health.google_doh.succeeded === 0) {
-        health.google_doh.status = 'FAILED';
-        health.google_doh.detail = `Google DoH unreachable (0/${health.google_doh.checked} checks completed)`;
-    } else if (health.google_doh.failed > 0) {
-        health.google_doh.status = 'PARTIAL';
-        health.google_doh.detail = `${health.google_doh.succeeded}/${health.google_doh.checked} patterns checked (${health.google_doh.failed} failed/timed out)`;
-    } else {
-        health.google_doh.status = 'OK';
-        health.google_doh.detail = `All ${health.google_doh.checked} BFSI patterns checked live`;
-    }
-
-    // 2b. Live Free-Hosting / PaaS Subdomain HTTP Recon (Vercel, Netlify, Cloudflare Pages, Firebase, GitHub Pages)
     const paasCandidates = buildPaaSSubdomainCandidates(primarySlug)
         .filter(d => !seenDomains.has(d) && !isOfficialBrandAsset(d, candidateSlugs, activeWhitelist));
     health.paas_hosting.checked = paasCandidates.length;
 
-    await Promise.all(paasCandidates.map(async (domain) => {
-        const probe = await passiveHttpInspect(domain, { timeoutMs: 2200 });
-        if (!probe.ok) {
-            health.paas_hosting.failed += 1;
-            return;
+    const runDohDiscovery = async () => {
+        const dohResults = [];
+        const retryQueue = [];
+        const DOH_POOL_SIZE = 20;
+        for (let i = 0; i < uniqueVariants.length; i += DOH_POOL_SIZE) {
+            const batch = uniqueVariants.slice(i, i + DOH_POOL_SIZE);
+            await Promise.all(batch.map(async (domain) => {
+                if (seenDomains.has(domain) || isOfficialBrandAsset(domain, candidateSlugs, activeWhitelist)) {
+                    if (isOfficialBrandAsset(domain, candidateSlugs, activeWhitelist)) officialSet.add(domain);
+                    health.google_doh.succeeded += 1;
+                    return;
+                }
+                const dnsRes = await resolveDohRecord(domain, 1600);
+                if (!dnsRes.ok) {
+                    retryQueue.push(domain);
+                    return;
+                }
+                health.google_doh.succeeded += 1;
+                if (dnsRes.active && dnsRes.ip) {
+                    health.google_doh.hits += 1;
+                    dohResults.push({ domain, ip: dnsRes.ip });
+                }
+            }));
         }
-        health.paas_hosting.succeeded += 1;
-        if (isPaaSDefaultNotFound(domain, probe.httpCode, probe.pageTitle, probe.bodySnippet)) {
-            return;
-        }
-        const isLiveWeb = (probe.httpCode >= 200 && probe.httpCode < 300) || (probe.httpCode >= 300 && probe.httpCode < 400 && Boolean(probe.redirectLoc));
-        if (isLiveWeb) {
-            seenDomains.add(domain);
-            health.paas_hosting.live_hits += 1;
-            const isApk = domain.includes('-app') || /\.apk\b/i.test(probe.redirectLoc || '') || /\.apk\b/i.test(probe.bodySnippet || '');
-            const vectorType = isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN';
-            results.push({
-                id: results.length + 1,
-                domain,
-                bank_brand: primarySlug,
-                vector_type: vectorType,
-                detection_date: now.toISOString(),
-                status: 'detected',
-                confidence_score: 0.85,
-                visual_match: 0,
-                behavioral_risk: isApk ? 'Live Free-Hosting PaaS App / APK Host' : 'Live Free-Hosting PaaS Subdomain',
-                ip_address: 'PaaS Edge (HTTP Live)',
-                hosting_provider: 'Free-Hosting PaaS Infrastructure',
-                alert_sent: 1,
-                takedown_requested: 0,
-                source: 'Free-Hosting / PaaS Live HTTP Recon'
-            });
-        }
-    }));
-
-    if (health.paas_hosting.checked > 0 && health.paas_hosting.succeeded === 0) {
-        health.paas_hosting.status = 'FAILED';
-        health.paas_hosting.detail = `Free-hosting PaaS probes unreachable (0/${health.paas_hosting.checked} completed)`;
-    } else if (health.paas_hosting.failed > 0) {
-        health.paas_hosting.status = 'PARTIAL';
-        health.paas_hosting.detail = `${health.paas_hosting.succeeded}/${health.paas_hosting.checked} PaaS subdomains checked (${health.paas_hosting.failed} timed out)`;
-    } else {
-        health.paas_hosting.status = 'OK';
-        health.paas_hosting.detail = `All ${health.paas_hosting.checked} free-hosting PaaS targets checked live`;
-    }
-
-    // 3. Full Certificate Transparency Log Search (Smart Specific Queries + Fallback Retry)
-    const ctTimeoutMs = 9500;
-    const ctController = new AbortController();
-    const ctTimer = setTimeout(() => ctController.abort(), ctTimeoutMs);
-    const ctUnresolvedCandidates = [];
-    const smartCtQuery = getSmartCtQueries(primarySlug)[0] || primarySlug;
-    try {
-        const crtUrl = `https://crt.sh/?q=%25${encodeURIComponent(smartCtQuery)}%25&output=json`;
-        const crtRes = await fetch(crtUrl, {
-            signal: ctController.signal,
-            headers: { 'User-Agent': 'VerifyPulse-BrandDefense/2.5' }
-        });
-        clearTimeout(ctTimer);
-
-        if (!crtRes.ok) {
-            health.ssl_ct_logs.status = crtRes.status === 429 ? 'RATE_LIMITED' : 'HTTP_ERROR';
-            health.ssl_ct_logs.detail = `crt.sh returned HTTP ${crtRes.status} — full SSL scan incomplete`;
+        if (retryQueue.length > 0 && retryQueue.length <= 24) {
+            await Promise.all(retryQueue.map(async (domain) => {
+                const retryRes = await resolveDohRecord(domain, 1500);
+                if (!retryRes.ok) {
+                    health.google_doh.failed += 1;
+                    return;
+                }
+                health.google_doh.succeeded += 1;
+                if (retryRes.active && retryRes.ip) {
+                    health.google_doh.hits += 1;
+                    dohResults.push({ domain, ip: retryRes.ip });
+                }
+            }));
         } else {
-            let certData = null;
-            try {
-                certData = await crtRes.json();
-            } catch {
-                health.ssl_ct_logs.status = 'PARSE_ERROR';
-                health.ssl_ct_logs.detail = 'crt.sh returned non-JSON/busy response';
+            health.google_doh.failed += retryQueue.length;
+        }
+        if (health.google_doh.checked > 0 && health.google_doh.succeeded === 0) {
+            health.google_doh.status = 'FAILED';
+            health.google_doh.detail = `Google DoH unreachable (0/${health.google_doh.checked} checks completed)`;
+        } else if (health.google_doh.failed > 0) {
+            health.google_doh.status = 'PARTIAL';
+            health.google_doh.detail = `${health.google_doh.succeeded}/${health.google_doh.checked} patterns checked (${health.google_doh.failed} failed/timed out)`;
+        } else {
+            health.google_doh.status = 'OK';
+            health.google_doh.detail = `All ${health.google_doh.checked} BFSI patterns checked live`;
+        }
+        return dohResults;
+    };
+
+    const runPaasDiscovery = async () => {
+        const paasResults = [];
+        await Promise.all(paasCandidates.map(async (domain) => {
+            const probe = await passiveHttpInspect(domain, { timeoutMs: 2200 });
+            if (!probe.ok) {
+                health.paas_hosting.failed += 1;
+                return;
             }
+            health.paas_hosting.succeeded += 1;
+            if (isPaaSDefaultNotFound(domain, probe.httpCode, probe.pageTitle, probe.bodySnippet)) {
+                return;
+            }
+            const isLiveWeb = (probe.httpCode >= 200 && probe.httpCode < 300) || (probe.httpCode >= 300 && probe.httpCode < 400 && Boolean(probe.redirectLoc));
+            if (isLiveWeb) {
+                health.paas_hosting.live_hits += 1;
+                const isApk = /\.apk\b/i.test(probe.redirectLoc || '') || /\.apk\b/i.test(probe.bodySnippet || '');
+                paasResults.push({ domain, isApk });
+            }
+        }));
+        if (health.paas_hosting.checked > 0 && health.paas_hosting.succeeded === 0) {
+            health.paas_hosting.status = 'FAILED';
+            health.paas_hosting.detail = `Free-hosting PaaS probes unreachable (0/${health.paas_hosting.checked} completed)`;
+        } else if (health.paas_hosting.failed > 0) {
+            health.paas_hosting.status = 'PARTIAL';
+            health.paas_hosting.detail = `${health.paas_hosting.succeeded}/${health.paas_hosting.checked} PaaS subdomains checked (${health.paas_hosting.failed} timed out)`;
+        } else {
+            health.paas_hosting.status = 'OK';
+            health.paas_hosting.detail = `All ${health.paas_hosting.checked} free-hosting PaaS targets checked live`;
+        }
+        return paasResults;
+    };
 
-            if (Array.isArray(certData)) {
-                const sliced = certData.slice(0, 80);
-                health.ssl_ct_logs.entries_scanned = sliced.length;
-                for (const cert of sliced) {
-                    if (!cert || !cert.name_value) continue;
-                    const names = String(cert.name_value).split(/[\n\r,]+/);
-                    for (let rawName of names) {
-                        const name = rawName.trim().toLowerCase().replace(/^\*\./, '');
-                        if (!name || !name.includes('.')) continue;
+    const runCtDiscovery = async () => {
+        const ctTimeoutMs = 4200;
+        const ctController = new AbortController();
+        const ctTimer = setTimeout(() => ctController.abort(), ctTimeoutMs);
+        const ctUnresolvedCandidates = [];
+        const ctOutput = [];
+        const smartCtQuery = getSmartCtQueries(primarySlug)[0] || primarySlug;
+        try {
+            const crtUrl = `https://crt.sh/?q=%25${encodeURIComponent(smartCtQuery)}%25&output=json`;
+            const crtRes = await fetch(crtUrl, {
+                signal: ctController.signal,
+                headers: { 'User-Agent': 'VerifyPulse-BrandDefense/2.5' }
+            });
+            clearTimeout(ctTimer);
 
-                        if (isOfficialBrandAsset(name, candidateSlugs, activeWhitelist)) {
-                            officialSet.add(name);
-                            continue;
-                        }
-                        if (seenDomains.has(name)) continue;
-
-                        if (isBrandMatch(name, primarySlug) || (smartCtQuery && isBrandMatch(name, smartCtQuery))) {
-                            seenDomains.add(name);
-                            ctUnresolvedCandidates.push({
-                                domain: name,
-                                notBefore: cert.not_before || now.toISOString(),
-                                issuer: cert.issuer_name || 'Public CA (crt.sh)'
-                            });
-                            if (ctUnresolvedCandidates.length >= 25) break;
-                        }
-                    }
-                    if (ctUnresolvedCandidates.length >= 25) break;
+            if (!crtRes.ok) {
+                health.ssl_ct_logs.status = crtRes.status === 429 ? 'RATE_LIMITED' : 'HTTP_ERROR';
+                health.ssl_ct_logs.detail = `crt.sh returned HTTP ${crtRes.status} — full SSL scan incomplete`;
+            } else {
+                let certData = null;
+                try {
+                    certData = await crtRes.json();
+                } catch {
+                    health.ssl_ct_logs.status = 'PARSE_ERROR';
+                    health.ssl_ct_logs.detail = 'crt.sh returned non-JSON/busy response';
                 }
 
-                // Live DNS verification on discovered CT domains so active vs expired domains are clear
-                await Promise.all(ctUnresolvedCandidates.map(async (ctItem) => {
-                    const dnsCheck = await resolveDohRecord(ctItem.domain, 1500);
-                    const isLive = Boolean(dnsCheck.ok && dnsCheck.active);
-                    const vectorType = classifyVectorType(ctItem.domain, '');
-                    if (isLive) health.ssl_ct_logs.active_hits += 1;
-                    results.push({
-                        id: results.length + 1,
-                        domain: ctItem.domain,
-                        bank_brand: primarySlug,
-                        vector_type: vectorType,
-                        detection_date: ctItem.notBefore,
-                        status: 'detected',
-                        confidence_score: isLive ? 0.88 : 0.80,
-                        visual_match: 0,
-                        behavioral_risk: isLive
-                            ? (vectorType === 'ROGUE_APK' ? 'Active SSL + Resolving App Host (CT Logs)' : 'Active SSL + Resolving Unofficial Domain (CT Logs)')
-                            : 'Historical/Unresolved SSL Cert Registered (CT Logs)',
-                        ip_address: isLive && dnsCheck.ip ? dnsCheck.ip : 'CT Log (Unresolved DNS)',
-                        hosting_provider: ctItem.issuer,
-                        alert_sent: 1,
-                        takedown_requested: 0,
-                        source: isLive ? 'CT Logs + Live DoH Verified' : 'Certificate Transparency Logs'
-                    });
-                }));
+                if (Array.isArray(certData)) {
+                    const sliced = certData.slice(0, 80);
+                    health.ssl_ct_logs.entries_scanned = sliced.length;
+                    const ctLocalSeen = new Set();
+                    for (const cert of sliced) {
+                        if (!cert || !cert.name_value) continue;
+                        const names = String(cert.name_value).split(/[\n\r,]+/);
+                        for (let rawName of names) {
+                            const name = rawName.trim().toLowerCase().replace(/^\*\./, '');
+                            if (!name || !name.includes('.')) continue;
 
-                health.ssl_ct_logs.detail = `Scanned ${sliced.length} SSL CT entry(s); ${ctUnresolvedCandidates.length} unofficial & ${officialSet.size} official asset(s)`;
+                            if (isOfficialBrandAsset(name, candidateSlugs, activeWhitelist)) {
+                                officialSet.add(name);
+                                continue;
+                            }
+                            if (seenDomains.has(name) || ctLocalSeen.has(name)) continue;
+
+                            if (isBrandMatch(name, primarySlug) || (smartCtQuery && isBrandMatch(name, smartCtQuery))) {
+                                ctLocalSeen.add(name);
+                                ctUnresolvedCandidates.push({
+                                    domain: name,
+                                    notBefore: cert.not_before || now.toISOString(),
+                                    issuer: cert.issuer_name || 'Public CA (crt.sh)'
+                                });
+                                if (ctUnresolvedCandidates.length >= 25) break;
+                            }
+                        }
+                        if (ctUnresolvedCandidates.length >= 25) break;
+                    }
+
+                    await Promise.all(ctUnresolvedCandidates.map(async (ctItem) => {
+                        const dnsCheck = await resolveDohRecord(ctItem.domain, 1400);
+                        const isLive = Boolean(dnsCheck.ok && dnsCheck.active);
+                        const vectorType = classifyVectorType(ctItem.domain, '');
+                        if (isLive) health.ssl_ct_logs.active_hits += 1;
+                        ctOutput.push({ ctItem, isLive, dnsCheck, vectorType });
+                    }));
+
+                    health.ssl_ct_logs.detail = `Scanned ${sliced.length} SSL CT entry(s); ${ctUnresolvedCandidates.length} unofficial & ${officialSet.size} official asset(s)`;
+                }
             }
+        } catch (err) {
+            clearTimeout(ctTimer);
+            const isTimeout = err?.name === 'AbortError';
+            health.ssl_ct_logs.status = isTimeout ? 'TIMEOUT' : 'UNREACHABLE';
+            health.ssl_ct_logs.detail = isTimeout
+                ? `SSL Log Server (crt.sh) timed out after ${ctTimeoutMs / 1000}s — click Retry SSL Logs if needed`
+                : `SSL Log Server (crt.sh) unreachable: ${err?.message || 'network error'}`;
         }
-    } catch (err) {
-        clearTimeout(ctTimer);
-        const isTimeout = err?.name === 'AbortError';
-        health.ssl_ct_logs.status = isTimeout ? 'TIMEOUT' : 'UNREACHABLE';
-        health.ssl_ct_logs.detail = isTimeout
-            ? `SSL Log Server (crt.sh) timed out after ${ctTimeoutMs / 1000}s — historical SSL discovery incomplete`
-            : `SSL Log Server (crt.sh) unreachable: ${err?.message || 'network error'}`;
+        return ctOutput;
+    };
+
+    const [dohHits, paasHits, ctHits] = await Promise.all([
+        runDohDiscovery(),
+        runPaasDiscovery(),
+        runCtDiscovery()
+    ]);
+
+    for (const hit of dohHits) {
+        if (seenDomains.has(hit.domain)) continue;
+        seenDomains.add(hit.domain);
+        const isApk = /\.apk(?:$|[/?#])/i.test(hit.domain);
+        const vectorType = isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN';
+        results.push({
+            id: results.length + 1,
+            domain: hit.domain,
+            bank_brand: primarySlug,
+            vector_type: vectorType,
+            detection_date: now.toISOString(),
+            status: 'detected',
+            confidence_score: 0.62,
+            visual_match: 0,
+            behavioral_risk: isApk ? 'Live Resolving Mobile App Host' : 'Live Resolving Lookalike Domain',
+            ip_address: hit.ip,
+            hosting_provider: 'Public DNS Resolved Host',
+            alert_sent: 1,
+            takedown_requested: 0,
+            source: 'Live DNS-over-HTTPS Recon'
+        });
+    }
+
+    for (const hit of paasHits) {
+        if (seenDomains.has(hit.domain)) continue;
+        seenDomains.add(hit.domain);
+        const vectorType = hit.isApk ? 'ROGUE_APK' : 'PHISHING_DOMAIN';
+        results.push({
+            id: results.length + 1,
+            domain: hit.domain,
+            bank_brand: primarySlug,
+            vector_type: vectorType,
+            detection_date: now.toISOString(),
+            status: 'detected',
+            confidence_score: 0.62,
+            visual_match: 0,
+            behavioral_risk: hit.isApk ? 'Live Free-Hosting PaaS App / APK Host' : 'Live Free-Hosting PaaS Subdomain',
+            ip_address: 'PaaS Edge (HTTP Live)',
+            hosting_provider: 'Free-Hosting PaaS Infrastructure',
+            alert_sent: 1,
+            takedown_requested: 0,
+            source: 'Free-Hosting / PaaS Live HTTP Recon'
+        });
+    }
+
+    for (const entry of ctHits) {
+        if (seenDomains.has(entry.ctItem.domain)) continue;
+        seenDomains.add(entry.ctItem.domain);
+        results.push({
+            id: results.length + 1,
+            domain: entry.ctItem.domain,
+            bank_brand: primarySlug,
+            vector_type: entry.vectorType,
+            detection_date: entry.ctItem.notBefore,
+            status: 'detected',
+            confidence_score: entry.isLive ? 0.68 : 0.55,
+            evidence_bucket: 'REVIEW',
+            visual_match: 0,
+            behavioral_risk: entry.isLive
+                ? (entry.vectorType === 'ROGUE_APK' ? 'Active SSL + Resolving App Host (CT Logs)' : 'Active SSL + Resolving Unofficial Domain (CT Logs)')
+                : 'Historical/Unresolved SSL Cert Registered (CT Logs)',
+            ip_address: entry.isLive && entry.dnsCheck.ip ? entry.dnsCheck.ip : 'CT Log (Unresolved DNS)',
+            hosting_provider: entry.ctItem.issuer,
+            alert_sent: 1,
+            takedown_requested: 0,
+            source: entry.isLive ? 'CT Logs + Live DoH Verified' : 'Certificate Transparency Logs'
+        });
     }
 
     // 4. Run Parallel Live Forensic Enrichment & 5-Gate Proof Classification
@@ -1158,6 +1284,8 @@ export async function discoverRealBrandThreatsDetailed(brandId, customWhitelist 
     for (const r of results) {
         if (r.evidence_bucket === 'OFFICIAL_INFRA') {
             officialSet.add(normalizeDomainToken(r.domain));
+        } else if (!r.evidence_bucket) {
+            r.evidence_bucket = 'REVIEW';
         }
     }
     const nonOfficialResults = results.filter(r => r.evidence_bucket !== 'OFFICIAL_INFRA');
@@ -1630,6 +1758,52 @@ function runQuery(db, query, params = []) {
 }
 
 // ============================================================================
+// SHARED TENANT THREAT DATASET BUILDER (Unifies /dashboard, /threats, /export)
+// ============================================================================
+async function buildLiveTenantDataset(rawBankId, bank_id) {
+    const candidateRoots = extractBrandRoots(rawBankId || bank_id);
+    const whitelistDomains = await loadTenantWhitelistDomains(bank_id);
+    const [detailed, kvCases, kvReported] = await Promise.all([
+        discoverRealBrandThreatsDetailed(bank_id, whitelistDomains),
+        kvGetJson(`vp:cases:${bank_id}`, caseWorkflowMemoryStore.get(bank_id) || {}),
+        kvGetJson(`vp:reported:${bank_id}`, reportedThreatsMemoryStore.get(bank_id) || [])
+    ]);
+    const rawMerged = [...(Array.isArray(kvReported) ? kvReported : []), ...(detailed.items || [])];
+    const seenOut = new Set();
+    const liveThreats = [];
+    for (const t of rawMerged) {
+        const domKey = normalizeDomainToken(t.domain);
+        if (!domKey || seenOut.has(domKey) || isOfficialBrandAsset(t.domain, candidateRoots, whitelistDomains)) continue;
+        seenOut.add(domKey);
+        const cState = kvCases && kvCases[domKey] ? kvCases[domKey] : null;
+        if (cState) {
+            if (cState.status === 'DISMISSED') continue;
+            if (cState.status === 'CONFIRMED') {
+                t.evidence_bucket = 'CONFIRMED';
+                t.workflow_status = 'LIVE';
+            } else {
+                t.workflow_status = cState.status;
+                if (['INVESTIGATING', 'TAKEDOWN_LOGGED', 'BLOCKED'].includes(cState.status)) {
+                    t.evidence_bucket = 'CONFIRMED';
+                }
+            }
+            t.analyst_note = cState.note || '';
+            t.audit_trail = Array.isArray(cState.trail) ? cState.trail : [];
+            t.takedown_requested = ['TAKEDOWN_LOGGED', 'BLOCKED'].includes(cState.status) ? 1 : 0;
+        }
+        if (!t.evidence_bucket) t.evidence_bucket = 'REVIEW';
+        liveThreats.push(t);
+    }
+    return {
+        candidateRoots,
+        whitelistDomains,
+        liveThreats,
+        scanHealth: detailed.scan_health,
+        officialAssets: detailed.official_assets || []
+    };
+}
+
+// ============================================================================
 // ENDPOINT: GET /api/brand-protection/threats
 // ============================================================================
 export async function getBrandThreats(req, res) {
@@ -1668,10 +1842,11 @@ export async function getBrandThreats(req, res) {
         let threats = await runQuery(db, query, params);
         let total = 0;
 
-        // If local DB has 0 rows, perform real live universal threat discovery
+        // If local DB has 0 rows, use the exact same whitelist/case-aware discovery pipeline as /dashboard
         if (!threats || threats.length === 0) {
-            const liveThreats = await discoverRealBrandThreats(bank_id);
-            const filtered = status ? liveThreats.filter(s => s.status === status) : liveThreats;
+            db.close();
+            const tenantData = await buildLiveTenantDataset(rawBankId || bank_id, bank_id);
+            const filtered = status ? tenantData.liveThreats.filter(s => s.status === status || s.workflow_status === status) : tenantData.liveThreats;
             total = filtered.length;
             const start = parseInt(offset) || 0;
             const end = start + (parseInt(limit) || 50);
@@ -1685,9 +1860,8 @@ export async function getBrandThreats(req, res) {
             }
             const countResult = await runQuery(db, countQuery, countParams);
             total = (countResult && countResult[0] && typeof countResult[0].total === 'number') ? countResult[0].total : threats.length;
+            db.close();
         }
-
-        db.close();
 
         return res.status(200).json({
             success: true,
@@ -1697,16 +1871,18 @@ export async function getBrandThreats(req, res) {
                 threats: threats.map(t => ({
                     id: t.id,
                     domain: t.domain,
-                    bank_brand: t.bank_brand,
+                    bank_brand: t.bank_brand || bank_id,
+                    vector_type: t.vector_type || 'PHISHING_DOMAIN',
+                    evidence_bucket: t.evidence_bucket || 'REVIEW',
                     detected_at: t.detection_date,
-                    status: t.status,
-                    confidence: `${(t.confidence_score * 100).toFixed(2)}%`,
+                    status: t.workflow_status || t.status,
+                    confidence: `${((t.confidence_score || 0) * 100).toFixed(2)}%`,
                     confidence_score: t.confidence_score,
                     visual_imitation: t.visual_match === 1,
                     behavioral_risk: t.behavioral_risk || 'Impersonation Risk',
                     infrastructure: {
-                        ip: t.ip_address || '104.21.48.91',
-                        hosting: t.hosting_provider || 'Cloudflare Inc.'
+                        ip: t.ip_address || 'Unresolved',
+                        hosting: t.hosting_provider || 'Unverified'
                     },
                     alert_sent: t.alert_sent === 1,
                     takedown_requested: t.takedown_requested === 1
@@ -1767,53 +1943,26 @@ export async function getBrandDashboard(req, res) {
         // If local DB is empty (e.g. serverless cloud instance), perform real live universal threat recon
         if (dbTotal === 0) {
             db.close();
-            const whitelistDomains = await loadTenantWhitelistDomains(bank_id);
-            const [detailed, kvCases, kvReported] = await Promise.all([
-                discoverRealBrandThreatsDetailed(bank_id, whitelistDomains),
-                kvGetJson(`vp:cases:${bank_id}`, caseWorkflowMemoryStore.get(bank_id) || {}),
-                kvGetJson(`vp:reported:${bank_id}`, reportedThreatsMemoryStore.get(bank_id) || [])
-            ]);
-            const rawMerged = [...(Array.isArray(kvReported) ? kvReported : []), ...(detailed.items || [])];
-            const seenOut = new Set();
-            const liveThreats = [];
-            for (const t of rawMerged) {
-                const domKey = normalizeDomainToken(t.domain);
-                if (!domKey || seenOut.has(domKey) || isOfficialBrandAsset(t.domain, candidateRoots, whitelistDomains)) continue;
-                seenOut.add(domKey);
-                const cState = kvCases && kvCases[domKey] ? kvCases[domKey] : null;
-                if (cState) {
-                    if (cState.status === 'DISMISSED') continue;
-                    if (cState.status === 'CONFIRMED') {
-                        t.evidence_bucket = 'CONFIRMED';
-                        t.workflow_status = 'LIVE';
-                    } else {
-                        t.workflow_status = cState.status;
-                        if (['INVESTIGATING', 'TAKEDOWN_LOGGED', 'BLOCKED'].includes(cState.status)) {
-                            t.evidence_bucket = 'CONFIRMED';
-                        }
-                    }
-                    t.analyst_note = cState.note || '';
-                    t.audit_trail = Array.isArray(cState.trail) ? cState.trail : [];
-                    t.takedown_requested = ['TAKEDOWN_LOGGED', 'BLOCKED'].includes(cState.status) ? 1 : 0;
-                }
-                if (!t.evidence_bucket) t.evidence_bucket = 'CONFIRMED';
-                liveThreats.push(t);
-            }
-            const scanHealth = detailed.scan_health;
-            const officialAssets = detailed.official_assets || [];
+            const tenantData = await buildLiveTenantDataset(rawBankId || bank_id, bank_id);
+            const whitelistDomains = tenantData.whitelistDomains;
+            const liveThreats = tenantData.liveThreats;
+            const scanHealth = tenantData.scanHealth;
+            const officialAssets = tenantData.officialAssets;
             const isVerifiedComplete = scanHealth && scanHealth.overall_status === 'VERIFIED_COMPLETE';
 
             const totalThreats = liveThreats.length;
-            const confirmedCount = liveThreats.filter(t => t.evidence_bucket !== 'REVIEW').length;
+            const confirmedItems = liveThreats.filter(t => t.evidence_bucket !== 'REVIEW');
+            const confirmedCount = confirmedItems.length;
             const reviewCount = liveThreats.filter(t => t.evidence_bucket === 'REVIEW').length;
-            const activeThreats = liveThreats.filter(t => t.status === 'detected' || t.workflow_status === 'LIVE').length;
+            const activeThreats = confirmedItems.filter(t => t.workflow_status !== 'BLOCKED').length;
             const phishingDomains = liveThreats.filter(t => t.vector_type !== 'ROGUE_APK').length;
             const rogueApks = liveThreats.filter(t => t.vector_type === 'ROGUE_APK').length;
             const takedowns = liveThreats.filter(t => t.takedown_requested === 1).length;
             const visualMatches = liveThreats.filter(t => t.visual_match === 1).length;
-            const avgConfidence = totalThreats > 0
-                ? (liveThreats.reduce((acc, t) => acc + t.confidence_score, 0) / totalThreats)
-                : (isVerifiedComplete ? 0.99 : 0);
+            const confidenceBasis = confirmedCount > 0 ? confirmedItems : liveThreats;
+            const avgConfidence = confidenceBasis.length > 0
+                ? (confidenceBasis.reduce((acc, t) => acc + t.confidence_score, 0) / confidenceBasis.length)
+                : 0;
 
             const severityBreakdown = {
                 CRITICAL: liveThreats.filter(t => t.confidence_score > 0.8).length,
@@ -1883,7 +2032,7 @@ export async function getBrandDashboard(req, res) {
                         ns: t.ns || 'Unresolved',
                         http_status: t.http_status || 'UNREACHABLE',
                         page_title: t.page_title || '',
-                        evidence_bucket: t.evidence_bucket || 'CONFIRMED',
+                        evidence_bucket: t.evidence_bucket || 'REVIEW',
                         proof_points: Array.isArray(t.proof_points) ? t.proof_points : [],
                         proof_summary: t.proof_summary || '',
                         workflow_status: t.workflow_status || null,
@@ -2123,7 +2272,7 @@ export async function exportReport(req, res) {
         const isAuthedB2b = Boolean(req._b2bAuth && req._b2bAuth.isAuthenticated);
         if (format === 'csv' && !isAuthedB2b) {
             return res.status(403).json({
-                error: 'Institutional authorization required for full evidentiary CSV export. Enter Enterprise B2B API Key or contact enterprise@verify-pulse.com.',
+                error: 'Institutional authorization required for full evidentiary CSV export. Enter Enterprise B2B API Key or contact Founder@verify-pulse.com.',
                 code: 'ENTERPRISE_KEY_REQUIRED'
             });
         }
@@ -2139,7 +2288,8 @@ export async function exportReport(req, res) {
         db.close();
 
         if (!threats || threats.length === 0) {
-            threats = await discoverRealBrandThreats(bank_id);
+            const tenantData = await buildLiveTenantDataset(rawBankId || bank_id, bank_id);
+            threats = tenantData.liveThreats;
         }
 
         if (format === 'csv') {
@@ -2148,16 +2298,16 @@ export async function exportReport(req, res) {
                 ...(threats.length > 0
                     ? threats.map(t => [
                         sanitizeCsvCell(t.domain),
-                        sanitizeCsvCell(t.bank_brand),
+                        sanitizeCsvCell(t.bank_brand || bank_id),
                         sanitizeCsvCell(t.detection_date),
-                        sanitizeCsvCell(t.status),
-                        sanitizeCsvCell(`${(t.confidence_score * 100).toFixed(2)}%`),
+                        sanitizeCsvCell(t.workflow_status || t.status),
+                        sanitizeCsvCell(`${((t.confidence_score || 0) * 100).toFixed(2)}%`),
                         sanitizeCsvCell(t.visual_match === 1 ? 'YES' : 'NO'),
                         sanitizeCsvCell(t.behavioral_risk || 'Impersonation Risk'),
                         sanitizeCsvCell(t.ip_address || 'Unresolved'),
                         sanitizeCsvCell(t.hosting_provider || 'Unverified'),
                         sanitizeCsvCell(t.alert_sent === 1 ? 'YES' : 'NO'),
-                        sanitizeCsvCell('YES')
+                        sanitizeCsvCell((t.evidence_bucket || 'REVIEW') === 'CONFIRMED' ? 'YES' : 'NEEDS_REVIEW')
                     ].join(','))
                     : [[
                         sanitizeCsvCell('NONE_DETECTED'),
@@ -2766,6 +2916,9 @@ export async function handleVisualInspectEndpoint(req, res) {
     const apkMention = /\.apk\b|download\s+apk|android\s+app/.test(lowerText);
     const isParkedHtml = /domain is for sale|buy this domain|hugedomains|afternic|sedo domain|dan\.com|parkingcrew|domain parked|parked free|courtesy of godaddy/.test(lowerText);
     const isForeignLender = /student loan refinance|federal student|social security number|\bfdic\b|401k|earnest\.com|navient/.test(lowerText);
+    const hasIndiaVisualContext = INDIAN_BFSI_CONTEXT_REGEX.test(lowerText);
+    const isCryptoVisualCollision = CRYPTO_WEB3_COLLISION_REGEX.test(lowerText) && !hasIndiaVisualContext;
+    const isForeignScriptCollision = NON_INDIAN_SCRIPT_REGEX.test(lowerText) && !hasIndiaVisualContext;
 
     let verdict = 'NEEDS_MANUAL_CHECK';
     let confidence = 65;
@@ -2788,11 +2941,17 @@ export async function handleVisualInspectEndpoint(req, res) {
         confidence = 93;
         highlights.push('Parked / For-Sale broker marketplace page detected with zero brand impersonation.');
         summary = 'Cloud audit saw a domain-broker for-sale page, not an active scam portal.';
-    } else if (isForeignLender || (finalHost && finalHost !== dom && /earnest\.com|navient/.test(finalHost))) {
+    } else if (isForeignLender || isCryptoVisualCollision || isForeignScriptCollision || (finalHost && finalHost !== dom && /earnest\.com|navient/.test(finalHost))) {
         verdict = 'CONFIRMED_SAFE_UNRELATED';
         confidence = 94;
-        highlights.push(`Different regulated business entity detected on final destination (${finalHost}).`);
-        summary = `Cloud audit saw a legitimate non-target business entity (${finalHost}), not an Indian BFSI scam.`;
+        highlights.push(
+            isCryptoVisualCollision
+                ? 'Web3 / Crypto DeFi page detected without Indian BFSI banking signals.'
+                : (isForeignScriptCollision
+                    ? 'Foreign-language page detected without Indian BFSI banking signals.'
+                    : `Different regulated business entity detected on final destination (${finalHost}).`)
+        );
+        summary = `Cloud audit saw a legitimate non-target / unrelated entity (${finalHost}), not an Indian BFSI scam.`;
     } else if (suspectInspect.http_code >= 200 && suspectInspect.http_code < 300 && brandMention && (indiaBfsiLure || sensitiveForm || apkMention)) {
         verdict = 'CONFIRMED_SCAM';
         confidence = 94;

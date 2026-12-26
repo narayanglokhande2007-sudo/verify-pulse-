@@ -4813,7 +4813,7 @@
                             <span class="vp-front-row-num">06</span>
                             <div>
                                 <h3 class="vp-front-row-title">Single-Tenant Key Gate (VERIFY-LOCK)</h3>
-                                <p class="vp-front-row-desc">Prevents unverified scanning by blocking unauthenticated brand lookups, enforcing server-hashed API keys, and isolating tenant-locked tokens from querying any external bank.</p>
+                                <p class="vp-front-row-desc">Enforces server-hashed API keys for officer write actions, cloud screenshots, CSV dossiers, and single-tenant tokens that isolate locked banks from querying external institutions.</p>
                             </div>
                         </div>
                     </div>
@@ -4928,7 +4928,7 @@
                             <span class="vp-front-row-num">01</span>
                             <div>
                                 <h3 class="vp-front-row-title">Enterprise Brand Defense &rarr;</h3>
-                                <p class="vp-front-row-desc">Dedicated B2B RADAR architecture, single-tenant VERIFY-LOCK isolation, 5-gate triage, and institutional retainer onboarding for Banks and NBFCs.</p>
+                                <p class="vp-front-row-desc">B2B RADAR architecture, single-tenant VERIFY-LOCK key isolation, 5-gate triage, and controlled pilot onboarding for Banks and NBFCs.</p>
                             </div>
                         </a>
 
@@ -5575,7 +5575,7 @@
                     <!-- Google-Style Spelling Suggestion Strip (Did you mean ...?) -->
                     <div id="vpDidYouMeanBanner" style="display: none; margin: 10px 0 4px 0; font-size: 13.5px; color: #334155;" aria-live="polite"></div>
 
-                    <!-- Scan Truth & Channel Health Banner (Feed / 25 DNS Patterns / Full SSL Logs + Official Assets) -->
+                    <!-- Scan Truth & Channel Health Banner (Feed / 58 DNS Patterns / Full SSL Logs + Official Assets) -->
                     <div id="scanHealthBanner" class="case-workflow-panel" style="display: none; margin: 8px 0 4px 0; padding: 12px 16px;" aria-live="polite"></div>
 
                     <!-- 3. BOTTOM ROW (KPIS): 4 NEW KPI CARDS IN 4-COLUMN GRID -->
@@ -6766,9 +6766,20 @@ Demanded Action: Immediate suspension under Rule 3(1)(d) within 36 hours.</div>
             if (document.getElementById('activeDomainPill')) document.getElementById('activeDomainPill').innerText = firstItem ? firstItem.domain : 'Perimeter Clean (0)';
 
             // 4 New KPI Cards (100% Honest Copy)
-            if (document.getElementById('kpi1Lbl')) document.getElementById('kpi1Lbl').innerText = 'Avg Threat Confidence';
-            if (document.getElementById('kpi1Val')) document.getElementById('kpi1Val').innerText = data.kpiConfidence;
-            if (document.getElementById('kpi1Sub')) document.getElementById('kpi1Sub').innerText = 'Deterministic lexical, DoH & CT rule score';
+            const hasConfirmedActive = Number(data.threats || 0) > 0;
+            const hasAnyIndicators = Array.isArray(data.items) && data.items.length > 0;
+            const isVerifiedScanClean = Boolean(!hasAnyIndicators && data._fromServerApi && data._scanHealth && data._scanHealth.overall_status === 'VERIFIED_COMPLETE');
+            if (document.getElementById('kpi1Lbl')) {
+                document.getElementById('kpi1Lbl').innerText = hasAnyIndicators ? 'Avg Threat Confidence' : 'Perimeter Coverage';
+            }
+            if (document.getElementById('kpi1Val')) {
+                document.getElementById('kpi1Val').innerText = isVerifiedScanClean ? 'Verified Clean' : (hasConfirmedActive ? data.kpiConfidence : (hasAnyIndicators ? data.kpiConfidence : data.kpiConfidence));
+            }
+            if (document.getElementById('kpi1Sub')) {
+                document.getElementById('kpi1Sub').innerText = isVerifiedScanClean
+                    ? '0 active lookalikes confirmed across all live channels'
+                    : '5-gate DNS, HTTP, mail & CT proof score';
+            }
 
             if (document.getElementById('kpi2Lbl')) document.getElementById('kpi2Lbl').innerText = 'Takedown Dispatch';
             if (document.getElementById('kpi2Val')) document.getElementById('kpi2Val').innerText = data.kpiDispatch;
@@ -8919,10 +8930,10 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 trail: persistedTrail
             });
 
-            const liveCount = data.items.filter(m => m.status !== 'BLOCKED').length;
+            const confirmedCount = data.items.filter(m => m.evidenceBucket === 'CONFIRMED' && m.status !== 'BLOCKED').length;
             const escalatedCount = data.items.filter(m => m.status === 'TAKEDOWN_LOGGED' || m.status === 'BLOCKED').length;
-            data.threats = liveCount;
-            data.kpiDispatch = `${escalatedCount} Escalated / ${liveCount} Active`;
+            data.threats = confirmedCount;
+            data.kpiDispatch = `${escalatedCount} Escalated / ${confirmedCount} Confirmed`;
 
             syncCaseWorkflowPanel(item);
             applyRadarTheme();
@@ -9039,9 +9050,13 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 });
 
                 if (addedCount > 0) {
-                    data.threats = data.items.filter(m => m.status !== 'BLOCKED').length;
+                    const confItems = data.items.filter(m => m.evidenceBucket === 'CONFIRMED' && m.status !== 'BLOCKED');
+                    const revCount = data.items.filter(m => m.evidenceBucket === 'REVIEW').length;
+                    data.threats = confItems.length;
                     const escalated = data.items.filter(m => m.status === 'TAKEDOWN_LOGGED' || m.status === 'BLOCKED').length;
-                    data.kpiDispatch = `${escalated} Escalated / ${data.threats} Drafts`;
+                    data.kpiDispatch = confItems.length > 0
+                        ? `${escalated} Escalated / ${confItems.length} Confirmed`
+                        : `${revCount} In Review / 0 Confirmed`;
                 }
 
                 applyRadarTheme();
@@ -9079,15 +9094,15 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
 
         function buildDynamicThreatItem(rawThreat, brandId, brandDisplay) {
             const domain = String(rawThreat.domain || 'unknown-target').toLowerCase();
-            const isApk = rawThreat.vector_type === 'ROGUE_APK' || domain.includes('.apk') || domain.includes('app');
+            const isApk = rawThreat.vector_type === 'ROGUE_APK' || /\.apk(?:$|[/?#])/i.test(domain);
             const hostStr = String(rawThreat.hosting || 'Public DNS Resolved Host');
             const nsStr = String(rawThreat.ns || 'Pending Live DoH NS Query');
             const routing = resolveAbuseRoutingProof(domain, [nsStr], hostStr, '');
-            const confStr = rawThreat.confidence || (typeof rawThreat.confidence_score === 'number' ? `${(rawThreat.confidence_score * 100).toFixed(1)}%` : '88.0%');
+            const confStr = rawThreat.confidence || (typeof rawThreat.confidence_score === 'number' ? `${(rawThreat.confidence_score * 100).toFixed(1)}%` : '62.0%');
             const cleanSlug = brandId.toLowerCase().replace(/[^a-z0-9]/g, '');
             const lexical = analyzeDomainLexicalSignals({ domain, officialStem: cleanSlug }, brandDisplay);
             const detDate = rawThreat.detected ? String(rawThreat.detected).split('T')[0] : new Date().toISOString().split('T')[0];
-            const bucket = rawThreat.evidence_bucket || 'CONFIRMED';
+            const bucket = rawThreat.evidence_bucket || 'REVIEW';
             const proofPoints = Array.isArray(rawThreat.proof_points) ? rawThreat.proof_points : [];
             const proofSummary = String(rawThreat.proof_summary || '');
             const proofTagList = proofPoints.length > 0
@@ -9203,7 +9218,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     RADAR_DB[normTarget] = {
                         brand: tempLabel,
                         greeting: `Defense Console · ${tempLabel}`,
-                        sub: `Scanning live DNS (25 patterns) & SSL logs for ${tempLabel}...`,
+                        sub: `Scanning live DNS (58 patterns) & SSL logs for ${tempLabel}...`,
                         perimeter: 500,
                         threats: 0,
                         readiness: 'Scanning...',
@@ -9262,17 +9277,20 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     });
                 applyCaseOverridesToBrand(brandKey, mergedItems);
 
-                const confirmedCount = mergedItems.filter(m => (m.evidenceBucket || 'CONFIRMED') === 'CONFIRMED').length;
-                const reviewCount = mergedItems.filter(m => (m.evidenceBucket || 'CONFIRMED') === 'REVIEW').length;
+                const confirmedItems = mergedItems.filter(m => m.evidenceBucket === 'CONFIRMED');
+                const confirmedCount = confirmedItems.length;
+                const reviewCount = mergedItems.filter(m => m.evidenceBucket === 'REVIEW').length;
                 const tabConf = document.getElementById('tabFilterConfirmed');
                 if (tabConf) tabConf.innerText = `Confirmed Proof (${confirmedCount})`;
                 const tabRev = document.getElementById('tabFilterReview');
                 if (tabRev) tabRev.innerText = `Needs Review (${reviewCount})`;
 
-                const liveCount = mergedItems.filter(m => m.status !== 'BLOCKED').length;
+                const liveConfirmedCount = confirmedItems.filter(m => m.status !== 'BLOCKED').length;
                 const escalatedCount = mergedItems.filter(m => m.status === 'TAKEDOWN_LOGGED' || m.status === 'BLOCKED').length;
                 const stats = d.statistics || {};
-                const riskPct = mergedItems.length === 0 ? 12 : Math.min(96, 62 + liveCount * 11);
+                const riskPct = liveConfirmedCount > 0
+                    ? Math.min(96, 62 + liveConfirmedCount * 11)
+                    : (reviewCount > 0 ? Math.min(48, 22 + reviewCount * 6) : ((d.scan_health && d.scan_health.overall_status === 'PARTIAL_WARNING') ? 15 : 8));
 
                 // Compute genuine lexical similarity % from discovered domains (no placeholder "Lexical Mode" text)
                 let lexicalSummary = '0% (Clean)';
@@ -9292,18 +9310,22 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     greeting: `Defense Console · ${brandDisplay}`,
                     sub: (d.scan_health && d.scan_health.overall_status === 'PARTIAL_WARNING')
                         ? `Active Tenant Scope · Partial Recon (${d.scan_health.warning_message})`
-                        : `Active Tenant Scope · Verified Live DNS (25 Patterns) & Full SSL CT Recon`,
+                        : `Active Tenant Scope · Verified Live DNS (${(d.scan_health && d.scan_health.channels && d.scan_health.channels.google_doh && d.scan_health.channels.google_doh.checked) || 58} Patterns) & Full SSL CT Recon`,
                     perimeter: 1000 + mergedItems.length * 120,
-                    threats: liveCount,
-                    readiness: "Draft Ready",
+                    threats: liveConfirmedCount,
+                    readiness: liveConfirmedCount > 0 ? "Draft Ready" : (reviewCount > 0 ? "Review Needed" : "Verified Clean"),
                     resolution: "Manual Dispatch",
                     riskPercent: riskPct,
-                    riskCaption: liveCount > 0 ? "ACTIVE EXPOSURE" : ((d.scan_health && d.scan_health.overall_status === 'PARTIAL_WARNING') ? "SCAN INCOMPLETE" : "PERIMETER CLEAN"),
+                    riskCaption: liveConfirmedCount > 0
+                        ? "ACTIVE EXPOSURE"
+                        : (reviewCount > 0 ? "REVIEW ITEMS ONLY" : ((d.scan_health && d.scan_health.overall_status === 'PARTIAL_WARNING') ? "SCAN INCOMPLETE" : "PERIMETER CLEAN")),
                     dialOffset: Math.round(440 - (440 * riskPct) / 100),
-                    kpiConfidence: stats.average_confidence || (liveCount === 0 ? '99.0%' : '88.0%'),
-                    kpiDispatch: `${Math.max(stats.takedowns_initiated || 0, escalatedCount)} Escalated / ${liveCount} Drafts`,
+                    kpiConfidence: stats.average_confidence || (liveConfirmedCount === 0 && reviewCount === 0 ? '0.00%' : '88.0%'),
+                    kpiDispatch: liveConfirmedCount > 0
+                        ? `${Math.max(stats.takedowns_initiated || 0, escalatedCount)} Escalated / ${liveConfirmedCount} Confirmed`
+                        : `${reviewCount} In Review / 0 Confirmed`,
                     kpiVisualMatch: lexicalSummary,
-                    kpiLegalAction: liveCount > 0 ? 'Draft Ready' : 'Not Needed',
+                    kpiLegalAction: liveConfirmedCount > 0 ? 'Draft Ready' : (reviewCount > 0 ? 'Review First' : 'Not Needed'),
                     _fromServerApi: true,
                     _fetchedAt: Date.now(),
                     _scanHealth: d.scan_health || null,
@@ -9359,9 +9381,10 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                             if (r.answers.length > 0) {
                                 dohHits.push(buildDynamicThreatItem({
                                     domain: pd,
-                                    vector_type: pd.includes('app') ? 'ROGUE_APK' : 'PHISHING_DOMAIN',
-                                    confidence: '88.0%',
-                                    risk_type: 'Live Resolving Domain (Client Google DoH)',
+                                    vector_type: /\.apk(?:$|[/?#])/i.test(pd) ? 'ROGUE_APK' : 'PHISHING_DOMAIN',
+                                    evidence_bucket: 'REVIEW',
+                                    confidence: '62.0%',
+                                    risk_type: 'Live Resolving Domain (Client Google DoH — Needs Verification)',
                                     ip: r.answers[0].data,
                                     hosting: 'Google DoH Resolved Host',
                                     source: 'Client Browser Google DoH'
@@ -9682,9 +9705,10 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                 if (!data.items.some(existing => existing.domain === hit.domain)) {
                     data.items.unshift(buildDynamicThreatItem({
                         domain: hit.domain,
-                        vector_type: hit.domain.includes('app') || hit.domain.includes('.apk') ? 'ROGUE_APK' : 'PHISHING_DOMAIN',
+                        vector_type: /\.apk(?:$|[/?#])/i.test(hit.domain) ? 'ROGUE_APK' : 'PHISHING_DOMAIN',
+                        evidence_bucket: 'REVIEW',
                         detected: hit.discoveredAt,
-                        confidence: '85.00%',
+                        confidence: '70.00%',
                         risk_type: `Zero-Day CT Log Cert (${hit.ageHours}h ago, keyword: ${hit.matchedKeyword})`,
                         ip: 'CT Log Entry',
                         hosting: hit.certificateIssuer || 'Public CA (crt.sh)',
@@ -9692,9 +9716,9 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     }, activeBrand, data.brand));
                 }
             });
-            data.threats = data.items.filter(m => m.status !== 'BLOCKED').length;
+            data.threats = data.items.filter(m => m.evidenceBucket === 'CONFIRMED' && m.status !== 'BLOCKED').length;
             applyRadarTheme();
-            showToast(`Loaded ${lastPortfolioCtHits.length} CT monitor hit(s) into Active Threats`);
+            showToast(`Loaded ${lastPortfolioCtHits.length} CT monitor hit(s) into Triage Queue`);
         }
 
         function toggleReportThreatTray() {
@@ -10743,7 +10767,7 @@ STATUTORY_REF: IT_ACT_2000_SEC_66D`;
                     <button type="button" class="inline-tray-close" onclick="toggleWhitelistOnboardingTray()" aria-label="Close Whitelist Tray">&times;</button>
                 </div>
                 <div style="font-size: 12.5px; color: #334155; margin-bottom: 10px;">
-                    Domains added here (or marked via <b>Mark Official</b> on cards) are excluded from outside threats across all 25 DNS checks and SSL CT queries.
+                    Domains added here (or marked via <b>Mark Official</b> on cards) are excluded from outside threats across all 58 DNS checks and SSL CT queries.
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
                     <input type="text" id="wlDomainsInput" class="verify-lab-input" placeholder="e.g. naviloans.in, officialportal.com (comma separated)" style="flex: 1; min-width: 260px;">

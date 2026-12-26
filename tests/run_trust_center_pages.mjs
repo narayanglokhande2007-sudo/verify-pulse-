@@ -45,11 +45,12 @@ assert.doesNotMatch(docs, /https:\/\/verify-pulse\.vercel\.app\/api\/verify|90-d
 
 const enterprise = read('enterprise.html');
 assert.match(enterprise, /controlled pilot/i, 'Enterprise page must direct clients to controlled pilots');
-assert.doesNotMatch(enterprise, /99\.9% accuracy|Ghost Agent Sandboxing|Autonomous Scam Hunter|Sub-50ms|Zero PII Retention/i, 'Enterprise page must not retain unsupported capability claims');
+assert.match(enterprise, /never dispatching takedowns automatically/i, 'Enterprise page must disclose manual takedown boundary');
+assert.doesNotMatch(enterprise, /99\.9% accuracy|Ghost Agent Sandboxing|Autonomous Scam Hunter|Sub-50ms|Zero PII Retention|custom official brand root mapping|tab-scoped session storage|Dedicated tenant monitoring/i, 'Enterprise page must not retain unsupported or inaccurate capability claims');
 
 const index = read('index.html');
 assert.match(index, /Trust & Business Information/, 'Main mobile page must expose trust information');
 assert.match(index, /trust\.html/, 'Main mobile page must link to Trust Center');
-assert.doesNotMatch(index, /1M calls\/month|Priority 24\/7 AI Security Support|<b>Unlimited<\/b> automated AI scans/i, 'Main mobile page must not advertise unavailable capacity or support');
+assert.doesNotMatch(index, /1M calls\/month|Priority 24\/7 AI Security Support|<b>Unlimited<\/b> automated AI scans|blocking unauthenticated brand lookups/i, 'Main page must not advertise unavailable capacity, support, or inaccurate auth behavior');
 
 console.log('Trust Center page checks: PASS');
