@@ -1,13 +1,13 @@
 {
   "schemaVersion": "vp-threat-intel-1",
-  "generatedAt": "2027-01-01T05:37:48.663180+00:00",
-  "processedRecords": 9334,
+  "generatedAt": "2027-01-02T05:01:05.174990+00:00",
+  "processedRecords": 9239,
   "rejectedRecords": 0,
-  "activeUniqueIndicators": 9026,
+  "activeUniqueIndicators": 8983,
   "publishedIndicators": 5000,
   "sourceCounts": {
-    "Community Threat Feed": 8134,
-    "OpenPhish": 300,
+    "Community Threat Feed": 8137,
+    "OpenPhish": 251,
     "Phishing Army": 600
   }
 }
